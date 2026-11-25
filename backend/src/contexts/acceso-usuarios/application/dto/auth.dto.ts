@@ -1,0 +1,34 @@
+import { IsEmail, IsIn, IsNotEmpty, IsString, MinLength } from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
+import { RolUsuario } from '../../domain/usuario.domain';
+
+export class LoginDto {
+  @ApiProperty({ example: 'trainer@gym.com' })
+  @IsEmail()
+  email: string;
+
+  @ApiProperty({ example: '123456' })
+  @IsString()
+  @IsNotEmpty()
+  password: string;
+}
+
+export class RegisterDto {
+  @ApiProperty({ example: 'Juan Pérez' })
+  @IsString()
+  @IsNotEmpty()
+  nombre: string;
+
+  @ApiProperty({ example: 'juan@gym.com' })
+  @IsEmail()
+  email: string;
+
+  @ApiProperty({ example: '123456' })
+  @IsString()
+  @MinLength(6)
+  password: string;
+
+  @ApiProperty({ enum: ['PERSONAL_TRAINER', 'DEPORTISTA', 'ADMIN'] })
+  @IsIn(['PERSONAL_TRAINER', 'DEPORTISTA', 'ADMIN'])
+  rol: RolUsuario;
+}

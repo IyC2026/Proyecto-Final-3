@@ -1,0 +1,201 @@
+import { FormEvent, useState } from 'react';
+import { alumnoService } from '../../services/alumnoService';
+import { Deportista } from '../../types/domain';
+
+interface Props {
+  alumnos: Deportista[];
+  incluirInactivos: boolean;
+  onToggleInactivos: (val: boolean) => void;
+  onReload: () => Promise<void>;
+  notify: (msg: string, isError?: boolean) => void;
+}
+
+export function AlumnosTab({
+  alumnos,
+  incluirInactivos,
+  onToggleInactivos,
+  onReload,
+  notify,
+}: Props) {
+  const [nombre, setNombre] = useState('');
+  const [email, setEmail] = useState('');
+  const [objetivo, setObjetivo] = useState('');
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editNombre, setEditNombre] = useState('');
+  const [editObjetivo, setEditObjetivo] = useState('');
+
+  async function handleCreate(e: FormEvent) {
+    e.preventDefault();
+    try {
+      await alumnoService.crear(nombre, email, objetivo);
+      setNombre('');
+      setEmail('');
+      setObjetivo('');
+      await onReload();
+      notify('Deportista registrado y asociado correctamente (R1).');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Error al registrar deportista.', true);
+    }
+  }
+
+  async function handleSaveEdit(id: number) {
+    try {
+      await alumnoService.actualizar(id, editNombre, editObjetivo);
+      setEditingId(null);
+      await onReload();
+      notify('Datos del deportista actualizados.');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Error al actualizar.', true);
+    }
+  }
+
+  return (
+    <div className="grid">
+      <div className="card">
+        <h3>Registrar Deportista</h3>
+        <form onSubmit={handleCreate}>
+          <label>Nombre completo</label>
+          <input value={nombre} onChange={(e) => setNombre(e.target.value)} required />
+          <label>Email</label>
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <label>Objetivo</label>
+          <input
+            value={objetivo}
+            onChange={(e) => setObjetivo(e.target.value)}
+            placeholder="Ej. Fuerza e hipertrofia"
+          />
+          <button type="submit">Agregar deportista</button>
+        </form>
+      </div>
+
+      <div className="card">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+          <h3 style={{ margin: 0 }}>Mis Deportistas</h3>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, fontWeight: 500 }}>
+            <input
+              type="checkbox"
+              style={{ width: 'auto', margin: 0 }}
+              checked={incluirInactivos}
+              onChange={(e) => onToggleInactivos(e.target.checked)}
+            />
+            Ver desvinculados (R16)
+          </label>
+        </div>
+
+        {alumnos.length === 0 ? (
+          <p style={{ color: '#64748b' }}>No hay deportistas registrados.</p>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Deportista</th>
+                <th>Objetivo</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {alumnos.map((a) => (
+                <tr key={a.id}>
+                  <td>
+                    {editingId === a.id ? (
+                      <input
+                        value={editNombre}
+                        onChange={(e) => setEditNombre(e.target.value)}
+                        style={{ marginBottom: 0 }}
+                      />
+                    ) : (
+                      <>
+                        <strong>{a.nombre}</strong>
+                        <br />
+                        <small style={{ color: '#64748b' }}>{a.email}</small>
+                      </>
+                    )}
+                  </td>
+                  <td>
+                    {editingId === a.id ? (
+                      <input
+                        value={editObjetivo}
+                        onChange={(e) => setEditObjetivo(e.target.value)}
+                        style={{ marginBottom: 0 }}
+                      />
+                    ) : (
+                      a.objetivo
+                    )}
+                  </td>
+                  <td>
+                    <span className={`badge ${a.activo ? '' : 'inactive'}`}>
+                      {a.activo ? 'Activo' : 'Desvinculado'}
+                    </span>
+                  </td>
+                  <td style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    {editingId === a.id ? (
+                      <>
+                        <button type="button" onClick={() => handleSaveEdit(a.id)}>
+                          Guardar
+                        </button>
+                        <button
+                          type="button"
+                          className="secondary"
+                          onClick={() => setEditingId(null)}
+                        >
+                          Cancelar
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          className="secondary"
+                          onClick={() => {
+                            setEditingId(a.id);
+                            setEditNombre(a.nombre);
+                            setEditObjetivo(a.objetivo);
+                          }}
+                        >
+                          Editar
+                        </button>
+                        {a.activo ? (
+                          <button
+                            type="button"
+                            className="danger"
+                            onClick={async () => {
+                              try {
+                                await alumnoService.desvincular(a.id);
+                                await onReload();
+                                notify('Deportista desvinculado (su historial se conserva — R16).');
+                              } catch (err) {
+                                notify(err instanceof Error ? err.message : 'Error', true);
+                              }
+                            }}
+                          >
+                            Desvincular
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await alumnoService.reactivar(a.id);
+                                await onReload();
+                                notify('Deportista reactivado.');
+                              } catch (err) {
+                                notify(err instanceof Error ? err.message : 'Error', true);
+                              }
+                            }}
+                          >
+                            Reactivar
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  );
+}

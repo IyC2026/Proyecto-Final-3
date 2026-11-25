@@ -1,0 +1,105 @@
+import { useState } from 'react';
+import { Deportista, Ejercicio, HorarioTrabajo, Rutina } from '../types/domain';
+import { AlumnosTab } from './trainer/AlumnosTab';
+import { EjerciciosTab } from './trainer/EjerciciosTab';
+import { HorariosTab } from './trainer/HorariosTab';
+import { RutinasTab } from './trainer/RutinasTab';
+import { SeguimientoTab } from './trainer/SeguimientoTab';
+import { SesionTab } from './trainer/SesionTab';
+
+type TrainerTab = 'alumnos' | 'ejercicios' | 'rutinas' | 'sesion' | 'seguimiento' | 'horarios';
+
+const TAB_LABELS: Record<TrainerTab, string> = {
+  alumnos: 'Deportistas',
+  ejercicios: 'Catálogo Ejercicios',
+  rutinas: 'Rutinas y Adaptaciones',
+  sesion: 'Registrar Sesión',
+  seguimiento: 'Historial y Evolución',
+  horarios: 'Horarios',
+};
+
+interface Props {
+  alumnos: Deportista[];
+  todosAlumnos: Deportista[];
+  ejercicios: Ejercicio[];
+  rutinas: Rutina[];
+  horarios: HorarioTrabajo[];
+  incluirInactivos: boolean;
+  onToggleInactivos: (val: boolean) => void;
+  onReload: () => Promise<void>;
+  notify: (msg: string, isError?: boolean) => void;
+}
+
+export function TrainerDashboard({
+  alumnos,
+  todosAlumnos,
+  ejercicios,
+  rutinas,
+  horarios,
+  incluirInactivos,
+  onToggleInactivos,
+  onReload,
+  notify,
+}: Props) {
+  const [tab, setTab] = useState<TrainerTab>('alumnos');
+
+  return (
+    <>
+      <div className="tabs">
+        {(Object.keys(TAB_LABELS) as TrainerTab[]).map((t) => (
+          <button
+            key={t}
+            type="button"
+            className={`tab ${tab === t ? 'active' : ''}`}
+            onClick={() => setTab(t)}
+          >
+            {TAB_LABELS[t]}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'alumnos' && (
+        <AlumnosTab
+          alumnos={alumnos}
+          incluirInactivos={incluirInactivos}
+          onToggleInactivos={onToggleInactivos}
+          onReload={onReload}
+          notify={notify}
+        />
+      )}
+
+      {tab === 'ejercicios' && (
+        <EjerciciosTab ejercicios={ejercicios} onReload={onReload} notify={notify} />
+      )}
+
+      {tab === 'rutinas' && (
+        <RutinasTab
+          rutinas={rutinas}
+          ejercicios={ejercicios}
+          alumnos={todosAlumnos}
+          onReload={onReload}
+          notify={notify}
+        />
+      )}
+
+      {tab === 'sesion' && (
+        <SesionTab
+          alumnos={todosAlumnos}
+          ejercicios={ejercicios}
+          onSaved={async () => {
+            await onReload();
+          }}
+          notify={notify}
+        />
+      )}
+
+      {tab === 'seguimiento' && (
+        <SeguimientoTab alumnos={todosAlumnos} ejercicios={ejercicios} notify={notify} />
+      )}
+
+      {tab === 'horarios' && (
+        <HorariosTab horarios={horarios} onReload={onReload} notify={notify} />
+      )}
+    </>
+  );
+}
