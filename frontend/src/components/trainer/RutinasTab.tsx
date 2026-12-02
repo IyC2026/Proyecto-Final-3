@@ -1,12 +1,13 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { rutinaService } from '../../services/rutinaService';
 import {
+  AdaptacionIndividual,
   Deportista,
   Ejercicio,
   EjercicioPlanificadoInput,
   Rutina,
-  UnidadCarga,
 } from '../../types/domain';
+import { RutinaTablaPorDias } from '../RutinaTablaPorDias';
 
 interface Props {
   rutinas: Rutina[];
@@ -16,74 +17,131 @@ interface Props {
   notify: (msg: string, isError?: boolean) => void;
 }
 
+const DIAS_SUGERIDOS = ['Día 1', 'Día 2', 'Día 3', 'Día 4', 'Día 5', 'Día 6', 'Día 7'];
+
+const normalizarDia = (dia?: string) => {
+  if (!dia) return 'Día 1';
+  if (DIAS_SUGERIDOS.includes(dia)) return dia;
+  const num = dia.replace(/^Día\s+/i, '').trim();
+  const candidato = `Día ${num}`;
+  return DIAS_SUGERIDOS.includes(candidato) ? candidato : 'Día 1';
+};
+
 export function RutinasTab({ rutinas, ejercicios, alumnos, onReload, notify }: Props) {
   const alumnosActivos = alumnos.filter((a) => a.activo);
+  const rutinasActivas = rutinas.filter((r) => r.activo);
   const defaultEjId = ejercicios[0]?.id ?? 1;
 
-  // Crear / editar rutina base con múltiples ejercicios
+  const [verEliminadas, setVerEliminadas] = useState(false);
+  const [todasRutinas, setTodasRutinas] = useState<Rutina[]>(rutinas);
+  const [rutinasExpandidas, setRutinasExpandidas] = useState<Record<number, boolean>>({});
+
+  const toggleRutina = (id: number) => {
+    setRutinasExpandidas((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
   const [editingRutinaId, setEditingRutinaId] = useState<number | null>(null);
   const [nombre, setNombre] = useState('');
   const [descripcion, setDescripcion] = useState('');
   const [filas, setFilas] = useState<EjercicioPlanificadoInput[]>([
-    { ejercicioId: defaultEjId, series: 4, repeticiones: 8, cargaObjetivo: 50, unidadCarga: 'kg', orden: 1 },
+    {
+      ejercicioId: defaultEjId,
+      dia: 'Día 1',
+      series: 4,
+      repeticiones: 8,
+      cargaObjetivo: 50,
+      unidadCarga: 'kg',
+      orden: 1,
+    },
   ]);
 
-  // Adaptar y asignar rutina base (multi-ejercicio)
-  const [adaptRutinaId, setAdaptRutinaId] = useState<number>(rutinas[0]?.id ?? 0);
-  const [adaptDeportistaId, setAdaptDeportistaId] = useState<number>(alumnosActivos[0]?.id ?? 0);
-  const [adaptNotas, setAdaptNotas] = useState('');
-  const [adaptFilas, setAdaptFilas] = useState<EjercicioPlanificadoInput[]>([]);
+  const [asignarRutinaId, setAsignarRutinaId] = useState<number>(rutinasActivas[0]?.id ?? 0);
+  const [asignarDeportistaId, setAsignarDeportistaId] = useState<number>(alumnosActivos[0]?.id ?? 0);
+
+  // Asignaciones por deportista (activas + historial de desasociadas)
+  const [asigDeportistaId, setAsigDeportistaId] = useState<number>(alumnosActivos[0]?.id ?? 0);
+  const [asignaciones, setAsignaciones] = useState<AdaptacionIndividual[]>([]);
+  const [verHistorialAsig, setVerHistorialAsig] = useState<boolean>(false);
+  const [asigExpandidas, setAsigExpandidas] = useState<Record<number, boolean>>({});
+
+  // Editor de adaptación sobre una rutina ya asignada
+  const [editingAsigId, setEditingAsigId] = useState<number | null>(null);
+  const [editAsigNotas, setEditAsigNotas] = useState('');
+  const [editAsigFilas, setEditAsigFilas] = useState<EjercicioPlanificadoInput[]>([]);
 
   useEffect(() => {
-    if (!adaptRutinaId && rutinas.length > 0) {
-      setAdaptRutinaId(rutinas[0].id);
+    if (verEliminadas) {
+      rutinaService.listar(true).then(setTodasRutinas).catch(() => {});
+    } else {
+      setTodasRutinas(rutinas);
     }
-  }, [rutinas, adaptRutinaId]);
+  }, [verEliminadas, rutinas]);
 
   useEffect(() => {
-    if (!adaptDeportistaId && alumnosActivos.length > 0) {
-      setAdaptDeportistaId(alumnosActivos[0].id);
+    if (!asignarRutinaId && rutinasActivas.length > 0) {
+      setAsignarRutinaId(rutinasActivas[0].id);
     }
-  }, [alumnosActivos, adaptDeportistaId]);
+  }, [rutinasActivas, asignarRutinaId]);
 
   useEffect(() => {
-    const base = rutinas.find((r) => r.id === adaptRutinaId);
-    if (base) {
-      setAdaptFilas(
-        base.ejercicios.map((e) => ({
-          ejercicioId: e.ejercicioId,
-          series: e.series,
-          repeticiones: e.repeticiones,
-          cargaObjetivo: e.cargaObjetivo,
-          unidadCarga: e.unidadCarga,
-          orden: e.orden,
-        })),
-      );
+    if (!asignarDeportistaId && alumnosActivos.length > 0) {
+      setAsignarDeportistaId(alumnosActivos[0].id);
     }
-  }, [adaptRutinaId, rutinas]);
+    if (!asigDeportistaId && alumnosActivos.length > 0) {
+      setAsigDeportistaId(alumnosActivos[0].id);
+    }
+  }, [alumnosActivos, asignarDeportistaId, asigDeportistaId]);
 
-  function agregarFila() {
-    setFilas((prev) => [
-      ...prev,
-      {
-        ejercicioId: defaultEjId,
-        series: 3,
-        repeticiones: 10,
-        cargaObjetivo: 20,
-        unidadCarga: 'kg',
-        orden: prev.length + 1,
-      },
-    ]);
+  const cargarAsignaciones = (depId: number) => {
+    if (!depId) return;
+    rutinaService
+      .listarPorDeportista(depId, true)
+      .then(setAsignaciones)
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    cargarAsignaciones(asigDeportistaId);
+    setEditingAsigId(null);
+  }, [asigDeportistaId]);
+
+  function recalcularOrdenPorDia(lista: EjercicioPlanificadoInput[]): EjercicioPlanificadoInput[] {
+    const contador = new Map<string, number>();
+    return lista.map((f) => {
+      const dia = f.dia || 'Día 1';
+      const next = (contador.get(dia) ?? 0) + 1;
+      contador.set(dia, next);
+      return { ...f, dia, orden: next };
+    });
+  }
+
+  function agregarFila(diaPreset?: string) {
+    const ultimoDia = diaPreset || normalizarDia(filas[filas.length - 1]?.dia);
+    setFilas((prev) =>
+      recalcularOrdenPorDia([
+        ...prev,
+        {
+          ejercicioId: defaultEjId,
+          dia: ultimoDia,
+          series: 3,
+          repeticiones: 10,
+          cargaObjetivo: 20,
+          unidadCarga: 'kg',
+          orden: 1,
+        },
+      ]),
+    );
   }
 
   function actualizarFila(idx: number, patch: Partial<EjercicioPlanificadoInput>) {
-    setFilas((prev) => prev.map((f, i) => (i === idx ? { ...f, ...patch } : f)));
+    setFilas((prev) => {
+      const next = prev.map((f, i) => (i === idx ? { ...f, ...patch } : f));
+      return patch.dia !== undefined ? recalcularOrdenPorDia(next) : next;
+    });
   }
 
   function quitarFila(idx: number) {
-    setFilas((prev) =>
-      prev.filter((_, i) => i !== idx).map((f, i) => ({ ...f, orden: i + 1 })),
-    );
+    setFilas((prev) => recalcularOrdenPorDia(prev.filter((_, i) => i !== idx)));
   }
 
   function iniciarEdicionRutina(r: Rutina) {
@@ -93,6 +151,7 @@ export function RutinasTab({ rutinas, ejercicios, alumnos, onReload, notify }: P
     setFilas(
       r.ejercicios.map((e) => ({
         ejercicioId: e.ejercicioId,
+        dia: normalizarDia(e.dia),
         series: e.series,
         repeticiones: e.repeticiones,
         cargaObjetivo: e.cargaObjetivo,
@@ -116,7 +175,15 @@ export function RutinasTab({ rutinas, ejercicios, alumnos, onReload, notify }: P
       setNombre('');
       setDescripcion('');
       setFilas([
-        { ejercicioId: defaultEjId, series: 4, repeticiones: 8, cargaObjetivo: 50, unidadCarga: 'kg', orden: 1 },
+        {
+          ejercicioId: defaultEjId,
+          dia: 'Día 1',
+          series: 4,
+          repeticiones: 8,
+          cargaObjetivo: 50,
+          unidadCarga: 'kg',
+          orden: 1,
+        },
       ]);
       await onReload();
     } catch (err) {
@@ -124,18 +191,56 @@ export function RutinasTab({ rutinas, ejercicios, alumnos, onReload, notify }: P
     }
   }
 
-  async function handleAdaptar(e: FormEvent) {
+  async function handleAsociarRutina(e: FormEvent) {
     e.preventDefault();
-    if (!adaptRutinaId || !adaptDeportistaId) {
+    if (!asignarRutinaId || !asignarDeportistaId) {
       notify('Seleccioná una rutina base y un deportista activo.', true);
       return;
     }
     try {
-      await rutinaService.adaptar(adaptRutinaId, adaptDeportistaId, adaptNotas, adaptFilas);
-      setAdaptNotas('');
-      notify('Adaptación individual creada y asignada sin alterar la rutina base (R8, R10).');
+      await rutinaService.adaptar(asignarRutinaId, asignarDeportistaId, '');
+      if (asignarDeportistaId === asigDeportistaId) {
+        cargarAsignaciones(asigDeportistaId);
+      } else {
+        setAsigDeportistaId(asignarDeportistaId);
+      }
+      notify('Rutina asociada al deportista. Podés adaptarla abajo en Rutinas Asignadas.');
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Error al adaptar rutina.', true);
+      notify(err instanceof Error ? err.message : 'Error al asociar rutina.', true);
+    }
+  }
+
+  function iniciarEdicionAsignacion(a: AdaptacionIndividual) {
+    const ordenados = [...a.ejercicios].sort((x, y) => {
+      const cmpDia = (x.dia || 'Día 1').localeCompare(y.dia || 'Día 1', 'es', { numeric: true });
+      return cmpDia !== 0 ? cmpDia : x.orden - y.orden;
+    });
+    setEditingAsigId(a.id);
+    setEditAsigNotas(a.notas || '');
+    setEditAsigFilas(
+      ordenados.map((e) => ({
+        ejercicioId: e.ejercicioId,
+        dia: e.dia || 'Día 1',
+        series: e.series,
+        repeticiones: e.repeticiones,
+        cargaObjetivo: e.cargaObjetivo,
+        unidadCarga: e.unidadCarga,
+        orden: e.orden,
+        nota: e.nota || '',
+      })),
+    );
+    setAsigExpandidas((prev) => ({ ...prev, [a.id]: true }));
+  }
+
+  async function handleGuardarAdaptacion(e: FormEvent, adaptacionId: number) {
+    e.preventDefault();
+    try {
+      await rutinaService.actualizarAdaptacion(adaptacionId, editAsigNotas, editAsigFilas);
+      setEditingAsigId(null);
+      cargarAsignaciones(asigDeportistaId);
+      notify('Adaptación guardada sin modificar la rutina base ni a otros deportistas (R8, R10).');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Error al guardar adaptación.', true);
     }
   }
 
@@ -151,8 +256,8 @@ export function RutinasTab({ rutinas, ejercicios, alumnos, onReload, notify }: P
             <input value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-              <strong style={{ fontSize: 13 }}>Ejercicios planificados</strong>
-              <button type="button" className="secondary" onClick={agregarFila}>
+              <strong style={{ fontSize: 13 }}>Ejercicios por día</strong>
+              <button type="button" className="secondary" onClick={() => agregarFila()}>
                 + Agregar ejercicio
               </button>
             </div>
@@ -160,6 +265,17 @@ export function RutinasTab({ rutinas, ejercicios, alumnos, onReload, notify }: P
             {filas.map((f, idx) => (
               <div key={idx} className="row-box">
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 6 }}>
+                  <select
+                    style={{ marginBottom: 0, width: 95 }}
+                    value={normalizarDia(f.dia)}
+                    onChange={(e) => actualizarFila(idx, { dia: e.target.value })}
+                  >
+                    {DIAS_SUGERIDOS.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
                   <span className="badge">#{f.orden}</span>
                   <select
                     style={{ marginBottom: 0, flex: 1 }}
@@ -197,29 +313,6 @@ export function RutinasTab({ rutinas, ejercicios, alumnos, onReload, notify }: P
                       onChange={(e) => actualizarFila(idx, { repeticiones: Number(e.target.value) })}
                     />
                   </div>
-                  <div style={{ flex: 1 }}>
-                    <label>Carga obj.</label>
-                    <input
-                      type="number"
-                      min={0}
-                      step="0.5"
-                      value={f.cargaObjetivo}
-                      onChange={(e) => actualizarFila(idx, { cargaObjetivo: Number(e.target.value) })}
-                    />
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <label>Unidad</label>
-                    <select
-                      value={f.unidadCarga}
-                      onChange={(e) =>
-                        actualizarFila(idx, { unidadCarga: e.target.value as UnidadCarga })
-                      }
-                    >
-                      <option value="kg">kg</option>
-                      <option value="lb">lb</option>
-                      <option value="corporal">corporal</option>
-                    </select>
-                  </div>
                 </div>
               </div>
             ))}
@@ -246,14 +339,17 @@ export function RutinasTab({ rutinas, ejercicios, alumnos, onReload, notify }: P
         </div>
 
         <div className="card">
-          <h3>Adaptar y Asignar a Deportista (R8, R9, R10)</h3>
-          <form onSubmit={handleAdaptar}>
+          <h3>Asociar Rutina a Deportista (R9)</h3>
+          <p style={{ fontSize: 13, color: '#64748b', marginTop: 0 }}>
+            Elegí una rutina base y asignala a un deportista. Si querés personalizarla o agregarle notas, hacelo luego desde la sección de abajo.
+          </p>
+          <form onSubmit={handleAsociarRutina}>
             <label>Rutina Base</label>
             <select
-              value={adaptRutinaId}
-              onChange={(e) => setAdaptRutinaId(Number(e.target.value))}
+              value={asignarRutinaId}
+              onChange={(e) => setAsignarRutinaId(Number(e.target.value))}
             >
-              {rutinas.map((r) => (
+              {rutinasActivas.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.nombre}
                 </option>
@@ -262,8 +358,8 @@ export function RutinasTab({ rutinas, ejercicios, alumnos, onReload, notify }: P
 
             <label>Deportista activo</label>
             <select
-              value={adaptDeportistaId}
-              onChange={(e) => setAdaptDeportistaId(Number(e.target.value))}
+              value={asignarDeportistaId}
+              onChange={(e) => setAsignarDeportistaId(Number(e.target.value))}
             >
               {alumnosActivos.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -272,121 +368,448 @@ export function RutinasTab({ rutinas, ejercicios, alumnos, onReload, notify }: P
               ))}
             </select>
 
-            <label>Notas de la adaptación</label>
-            <input
-              value={adaptNotas}
-              onChange={(e) => setAdaptNotas(e.target.value)}
-              placeholder="Ej. Progresión de cargas semana 2"
-            />
-
-            <strong style={{ fontSize: 13, display: 'block', marginBottom: 6 }}>
-              Parámetros personalizados (no modifican la rutina base)
-            </strong>
-            {adaptFilas.map((af, idx) => {
-              const ejNombre =
-                ejercicios.find((e) => e.id === af.ejercicioId)?.nombre ?? `Ej #${af.ejercicioId}`;
-              return (
-                <div key={idx} className="row-box">
-                  <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>
-                    #{af.orden} {ejNombre}
-                  </div>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <div style={{ flex: 1 }}>
-                      <label>Series</label>
-                      <input
-                        type="number"
-                        min={1}
-                        value={af.series}
-                        onChange={(e) =>
-                          setAdaptFilas((prev) =>
-                            prev.map((x, i) => (i === idx ? { ...x, series: Number(e.target.value) } : x)),
-                          )
-                        }
-                      />
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <label>Reps</label>
-                      <input
-                        type="number"
-                        min={1}
-                        value={af.repeticiones}
-                        onChange={(e) =>
-                          setAdaptFilas((prev) =>
-                            prev.map((x, i) =>
-                              i === idx ? { ...x, repeticiones: Number(e.target.value) } : x,
-                            ),
-                          )
-                        }
-                      />
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <label>Carga ({af.unidadCarga})</label>
-                      <input
-                        type="number"
-                        min={0}
-                        step="0.5"
-                        value={af.cargaObjetivo}
-                        onChange={(e) =>
-                          setAdaptFilas((prev) =>
-                            prev.map((x, i) =>
-                              i === idx ? { ...x, cargaObjetivo: Number(e.target.value) } : x,
-                            ),
-                          )
-                        }
-                      />
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-
-            <button type="submit">Adaptar y asignar</button>
+            <button type="submit">Asociar rutina</button>
           </form>
         </div>
       </div>
 
       <div className="card">
-        <h3>Rutinas Base existentes</h3>
-        {rutinas.length === 0 ? (
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
+          <h3 style={{ margin: 0 }}>Rutinas Asignadas por Deportista (Activas e Historial)</h3>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, fontWeight: 500 }}>
+            <input
+              type="checkbox"
+              style={{ width: 'auto', margin: 0 }}
+              checked={verHistorialAsig}
+              onChange={(e) => setVerHistorialAsig(e.target.checked)}
+            />
+            Mostrar historial de desasociadas
+          </label>
+        </div>
+
+        <div style={{ maxWidth: 340, marginBottom: 12 }}>
+          <label>Seleccionar Deportista</label>
+          <select
+            value={asigDeportistaId}
+            onChange={(e) => setAsigDeportistaId(Number(e.target.value))}
+          >
+            {alumnos.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.nombre} {!a.activo ? '(Desvinculado)' : ''}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {asignaciones.filter((a) => (verHistorialAsig ? true : a.activa)).length === 0 ? (
+          <p style={{ color: '#64748b' }}>Este deportista no tiene rutinas asignadas.</p>
+        ) : (
+          asignaciones
+            .filter((a) => (verHistorialAsig ? true : a.activa))
+            .map((a) => {
+              const expandida = !!asigExpandidas[a.id];
+              return (
+                <div
+                  key={a.id}
+                  style={{
+                    border: '1px solid #e2e8f0',
+                    borderRadius: 10,
+                    padding: 12,
+                    marginBottom: 10,
+                    opacity: a.activa ? 1 : 0.7,
+                  }}
+                >
+                  <div
+                    onClick={() =>
+                      setAsigExpandidas((prev) => ({ ...prev, [a.id]: !prev[a.id] }))
+                    }
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      cursor: 'pointer',
+                      gap: 10,
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <span style={{ fontSize: 13, color: '#64748b', width: 14 }}>
+                        {expandida ? '▼' : '▶'}
+                      </span>
+                      <div>
+                        <strong>{a.rutinaNombre}</strong>{' '}
+                        <span className={`badge ${a.activa ? '' : 'inactive'}`}>
+                          {a.activa ? 'Asociada' : 'Desasociada'}
+                        </span>
+                        {a.notas && (
+                          <span style={{ fontSize: 13, color: '#475569', marginLeft: 8 }}>
+                            — {a.notas}
+                          </span>
+                        )}
+                        <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
+                          Asignada: {new Date(a.fechaAsignacion).toLocaleDateString()}
+                          {a.fechaDesasignacion &&
+                            ` · Desasociada: ${new Date(a.fechaDesasignacion).toLocaleDateString()}`}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: 6 }} onClick={(e) => e.stopPropagation()}>
+                      {a.activa ? (
+                        <>
+                          <button
+                            type="button"
+                            className="secondary"
+                            onClick={() => iniciarEdicionAsignacion(a)}
+                          >
+                            Adaptar / Editar
+                          </button>
+                          <button
+                            type="button"
+                            className="danger"
+                            onClick={async () => {
+                              try {
+                                await rutinaService.desasignarAdaptacion(a.id);
+                                if (editingAsigId === a.id) setEditingAsigId(null);
+                                cargarAsignaciones(asigDeportistaId);
+                                notify(`Rutina "${a.rutinaNombre}" desasociada del deportista.`);
+                              } catch (err) {
+                                notify(err instanceof Error ? err.message : 'Error', true);
+                              }
+                            }}
+                          >
+                            Desasociar
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await rutinaService.reasignarAdaptacion(a.id);
+                              cargarAsignaciones(asigDeportistaId);
+                              notify(`Rutina "${a.rutinaNombre}" vuelta a asociar.`);
+                            } catch (err) {
+                              notify(err instanceof Error ? err.message : 'Error', true);
+                            }
+                          }}
+                        >
+                          Volver a asociar
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {editingAsigId === a.id && (() => {
+                    const updateRow = (
+                      flatIdx: number,
+                      patch: Partial<EjercicioPlanificadoInput>,
+                    ) => {
+                      setEditAsigFilas((prev) => {
+                        const next = prev.map((x, i) => (i === flatIdx ? { ...x, ...patch } : x));
+                        return patch.dia !== undefined ? recalcularOrdenPorDia(next) : next;
+                      });
+                    };
+
+                    const agregarEjercicioAdaptacion = () => {
+                      const ultimoDia = normalizarDia(
+                        editAsigFilas[editAsigFilas.length - 1]?.dia,
+                      );
+                      setEditAsigFilas((prev) =>
+                        recalcularOrdenPorDia([
+                          ...prev,
+                          {
+                            ejercicioId: defaultEjId,
+                            dia: ultimoDia,
+                            series: 3,
+                            repeticiones: 10,
+                            cargaObjetivo: 20,
+                            unidadCarga: 'kg',
+                            orden: 1,
+                            nota: '',
+                          },
+                        ]),
+                      );
+                    };
+
+                    const quitarEjercicioAdaptacion = (flatIdx: number) => {
+                      setEditAsigFilas((prev) =>
+                        recalcularOrdenPorDia(prev.filter((_, i) => i !== flatIdx)),
+                      );
+                    };
+
+                    return (
+                      <form
+                        onSubmit={(e) => handleGuardarAdaptacion(e, a.id)}
+                        style={{
+                          marginTop: 12,
+                          paddingTop: 12,
+                          borderTop: '1px solid #cbd5e1',
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            marginBottom: 10,
+                            flexWrap: 'wrap',
+                            gap: 8,
+                          }}
+                        >
+                          <h4 style={{ margin: 0 }}>
+                            Adaptar rutina asignada (R8, R10 — no modifica la rutina base)
+                          </h4>
+                          <button
+                            type="button"
+                            className="secondary"
+                            onClick={agregarEjercicioAdaptacion}
+                          >
+                            + Agregar ejercicio
+                          </button>
+                        </div>
+
+                        <table>
+                          <thead>
+                            <tr>
+                              <th style={{ width: '13%' }}>Día</th>
+                              <th style={{ width: '7%' }}>Orden</th>
+                              <th>Ejercicio y Nota</th>
+                              <th style={{ width: '10%' }}>Series</th>
+                              <th style={{ width: '10%' }}>Reps</th>
+                              <th style={{ width: '6%' }}></th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {editAsigFilas.map((item, flatIdx) => (
+                              <tr key={flatIdx}>
+                                <td>
+                                  <select
+                                    style={{ marginBottom: 0 }}
+                                    value={normalizarDia(item.dia)}
+                                    onChange={(e) =>
+                                      updateRow(flatIdx, { dia: e.target.value })
+                                    }
+                                  >
+                                    {DIAS_SUGERIDOS.map((d) => (
+                                      <option key={d} value={d}>
+                                        {d}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </td>
+                                <td style={{ verticalAlign: 'middle' }}>#{item.orden}</td>
+                                <td>
+                                  <select
+                                    style={{ marginBottom: 6 }}
+                                    value={item.ejercicioId}
+                                    onChange={(e) =>
+                                      updateRow(flatIdx, {
+                                        ejercicioId: Number(e.target.value),
+                                      })
+                                    }
+                                  >
+                                    {ejercicios.map((ej) => (
+                                      <option key={ej.id} value={ej.id}>
+                                        {ej.nombre} ({ej.grupoMuscular})
+                                      </option>
+                                    ))}
+                                  </select>
+                                  <input
+                                    style={{ marginBottom: 0, fontSize: 12 }}
+                                    value={item.nota || ''}
+                                    onChange={(e) =>
+                                      updateRow(flatIdx, { nota: e.target.value })
+                                    }
+                                    placeholder="Nota para este ejercicio (ej. pausa 2 seg / bajar peso)"
+                                  />
+                                </td>
+                                <td>
+                                  <input
+                                    type="number"
+                                    min={1}
+                                    style={{ marginBottom: 0 }}
+                                    value={item.series}
+                                    onChange={(e) =>
+                                      updateRow(flatIdx, { series: Number(e.target.value) })
+                                    }
+                                  />
+                                </td>
+                                <td>
+                                  <input
+                                    type="number"
+                                    min={1}
+                                    style={{ marginBottom: 0 }}
+                                    value={item.repeticiones}
+                                    onChange={(e) =>
+                                      updateRow(flatIdx, {
+                                        repeticiones: Number(e.target.value),
+                                      })
+                                    }
+                                  />
+                                </td>
+                                <td style={{ verticalAlign: 'middle' }}>
+                                  {editAsigFilas.length > 1 && (
+                                    <button
+                                      type="button"
+                                      className="danger"
+                                      title="Quitar ejercicio"
+                                      onClick={() => quitarEjercicioAdaptacion(flatIdx)}
+                                    >
+                                      X
+                                    </button>
+                                  )}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+
+                        <div style={{ marginTop: 12 }}>
+                          <label>Notas generales de la adaptación</label>
+                          <input
+                            value={editAsigNotas}
+                            onChange={(e) => setEditAsigNotas(e.target.value)}
+                            placeholder="Ej. Progresión de cargas semana 2"
+                          />
+                        </div>
+
+                        <div style={{ display: 'flex', gap: 8 }}>
+                          <button type="submit">Guardar adaptación</button>
+                          <button
+                            type="button"
+                            className="secondary"
+                            onClick={() => setEditingAsigId(null)}
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      </form>
+                    );
+                  })()}
+
+                  {expandida && editingAsigId !== a.id && (
+                    <div style={{ marginTop: 10 }}>
+                      <RutinaTablaPorDias ejercicios={a.ejercicios} />
+                    </div>
+                  )}
+                </div>
+              );
+            })
+        )}
+      </div>
+
+      <div className="card">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+          <h3 style={{ margin: 0 }}>Rutinas Base existentes</h3>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, fontWeight: 500 }}>
+            <input
+              type="checkbox"
+              style={{ width: 'auto', margin: 0 }}
+              checked={verEliminadas}
+              onChange={(e) => setVerEliminadas(e.target.checked)}
+            />
+            Ver eliminadas
+          </label>
+        </div>
+
+        {(verEliminadas ? todasRutinas : rutinasActivas).length === 0 ? (
           <p style={{ color: '#64748b' }}>No hay rutinas base creadas.</p>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Rutina</th>
-                <th>Ejercicios</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rutinas.map((r) => (
-                <tr key={r.id}>
-                  <td>
-                    <strong>{r.nombre}</strong>
-                    {r.descripcion && (
+          (verEliminadas ? todasRutinas : rutinasActivas).map((r) => {
+            const expandida = !!rutinasExpandidas[r.id];
+            return (
+              <div
+                key={r.id}
+                style={{
+                  border: '1px solid #e2e8f0',
+                  borderRadius: 10,
+                  padding: 14,
+                  marginBottom: 10,
+                  opacity: r.activo ? 1 : 0.65,
+                }}
+              >
+                <div
+                  onClick={() => toggleRutina(r.id)}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    cursor: 'pointer',
+                    gap: 12,
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <span style={{ fontSize: 13, color: '#64748b', width: 14 }}>
+                      {expandida ? '▼' : '▶'}
+                    </span>
+                    <div>
+                      <strong style={{ fontSize: 16 }}>{r.nombre}</strong>{' '}
+                      <span className="badge">{r.ejercicios.length} ej.</span>
+                      {!r.activo && (
+                        <>
+                          {' '}
+                          <span className="badge inactive">Eliminada</span>
+                        </>
+                      )}
+                      {r.descripcion && (
+                        <div style={{ fontSize: 13, color: '#64748b' }}>{r.descripcion}</div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div
+                    style={{ display: 'flex', gap: 6 }}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {r.activo ? (
                       <>
-                        <br />
-                        <small style={{ color: '#64748b' }}>{r.descripcion}</small>
+                        <button type="button" className="secondary" onClick={() => iniciarEdicionRutina(r)}>
+                          Editar base
+                        </button>
+                        <button
+                          type="button"
+                          className="danger"
+                          onClick={async () => {
+                            try {
+                              await rutinaService.eliminar(r.id);
+                              await onReload();
+                              notify(`Rutina "${r.nombre}" eliminada (el historial pasado se conserva — R13).`);
+                            } catch (err) {
+                              notify(err instanceof Error ? err.message : 'Error al eliminar rutina.', true);
+                            }
+                          }}
+                        >
+                          Eliminar
+                        </button>
                       </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            await rutinaService.reactivar(r.id);
+                            await onReload();
+                            notify(`Rutina "${r.nombre}" reactivada.`);
+                          } catch (err) {
+                            notify(err instanceof Error ? err.message : 'Error al reactivar rutina.', true);
+                          }
+                        }}
+                      >
+                        Reactivar
+                      </button>
                     )}
-                  </td>
-                  <td>
-                    {r.ejercicios.map((e) => (
-                      <div key={e.orden} style={{ fontSize: 13 }}>
-                        #{e.orden} {e.ejercicioNombre}: {e.series}x{e.repeticiones} ({e.cargaObjetivo}{' '}
-                        {e.unidadCarga})
-                      </div>
-                    ))}
-                  </td>
-                  <td>
-                    <button type="button" className="secondary" onClick={() => iniciarEdicionRutina(r)}>
-                      Editar base
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </div>
+                </div>
+
+                {expandida && (
+                  <div style={{ marginTop: 12 }}>
+                    <RutinaTablaPorDias ejercicios={r.ejercicios} />
+                  </div>
+                )}
+              </div>
+            );
+          })
         )}
       </div>
     </div>

@@ -124,6 +124,66 @@ describe('Integración E2E — Contratos API y Reglas R1–R19', () => {
     expect(ejs.status).toBe(200);
     const ejId = ejs.data[0].id;
 
+    // Categorías de ejercicios desplegables: listar, crear nueva, rechazar duplicada y rechazar categoría inexistente
+    const cats = await api('GET', '/ejercicios/categorias', trainer1Token);
+    expect(cats.status).toBe(200);
+    expect(cats.data.length).toBeGreaterThanOrEqual(10);
+
+    const nuevaCat = await api('POST', '/ejercicios/categorias', trainer1Token, {
+      nombre: 'Pliometría',
+    });
+    expect(nuevaCat.status).toBe(201);
+    expect(nuevaCat.data.nombre).toBe('Pliometría');
+
+    const catDuplicada = await api('POST', '/ejercicios/categorias', trainer1Token, {
+      nombre: 'pliometría',
+    });
+    expect(catDuplicada.status).toBe(409);
+
+    const ejCatInexistente = await api('POST', '/ejercicios', trainer1Token, {
+      nombre: 'Salto cajón',
+      grupo_muscular: 'Categoría Inventada No Registrada',
+    });
+    expect(ejCatInexistente.status).toBe(422);
+
+    const ejConNuevaCat = await api('POST', '/ejercicios', trainer1Token, {
+      nombre: 'Salto al cajón',
+      descripcion: 'Explosividad tren inferior',
+      grupo_muscular: 'Pliometría',
+    });
+    expect(ejConNuevaCat.status).toBe(201);
+    expect(ejConNuevaCat.data.grupo_muscular).toBe('Pliometría');
+
+    // Soft delete de ejercicio y reactivación
+    const delEj = await api('DELETE', `/ejercicios/${ejConNuevaCat.data.id}`, trainer1Token);
+    expect(delEj.status).toBe(200);
+    expect(delEj.data.activo).toBe(false);
+
+    const listaSinEliminado = (await api('GET', '/ejercicios', trainer1Token)).data;
+    expect(listaSinEliminado.some((e: any) => e.id === ejConNuevaCat.data.id)).toBe(false);
+
+    const listaConEliminado = (await api('GET', '/ejercicios?incluir_inactivos=true', trainer1Token)).data;
+    expect(listaConEliminado.some((e: any) => e.id === ejConNuevaCat.data.id)).toBe(true);
+
+    const reactEj = await api('PATCH', `/ejercicios/${ejConNuevaCat.data.id}/reactivar`, trainer1Token);
+    expect(reactEj.status).toBe(200);
+    expect(reactEj.data.activo).toBe(true);
+
+    // Soft delete de categoría: desaparece del desplegable y no permite crear ejercicios en ella hasta reactivar
+    const delCat = await api('DELETE', `/ejercicios/categorias/${nuevaCat.data.id}`, trainer1Token);
+    expect(delCat.status).toBe(200);
+    expect(delCat.data.activo).toBe(false);
+
+    const ejEnCatBorrada = await api('POST', '/ejercicios', trainer1Token, {
+      nombre: 'Otro salto',
+      grupo_muscular: 'Pliometría',
+    });
+    expect(ejEnCatBorrada.status).toBe(422);
+
+    const reactCat = await api('PATCH', `/ejercicios/categorias/${nuevaCat.data.id}/reactivar`, trainer1Token);
+    expect(reactCat.status).toBe(200);
+    expect(reactCat.data.activo).toBe(true);
+
     // Modificar ejercicio (Objetivo verificable)
     const updEj = await api('PUT', `/ejercicios/${ejId}`, trainer1Token, {
       descripcion: 'Sentadilla libre profunda revisada',
@@ -190,6 +250,35 @@ describe('Integración E2E — Contratos API y Reglas R1–R19', () => {
     const mismaBase = rutinasDespues.find((r: any) => r.id === rutinaBase.id);
     expect(mismaBase.ejercicios[0].carga_objetivo).toBe(60);
 
+    // Desasociar adaptación (sale de las activas, queda en historial con ?incluir_inactivas=true) y volver a asociar
+    const desasig = await api('PATCH', `/rutinas/adaptaciones/${adaptD2.data.id}/desasignar`, trainer1Token);
+    expect(desasig.status).toBe(200);
+    expect(desasig.data.activa).toBe(false);
+    expect(desasig.data.fecha_desasignacion).toBeTruthy();
+
+    const activasDep2 = (await api('GET', `/rutinas/deportista/${dep2.id}`, trainer1Token)).data;
+    expect(activasDep2).toHaveLength(0);
+
+    const historialAsigDep2 = (
+      await api('GET', `/rutinas/deportista/${dep2.id}?incluir_inactivas=true`, trainer1Token)
+    ).data;
+    expect(historialAsigDep2).toHaveLength(1);
+    expect(historialAsigDep2[0].activa).toBe(false);
+
+    const reasig = await api('PATCH', `/rutinas/adaptaciones/${adaptD2.data.id}/reasignar`, trainer1Token);
+    expect(reasig.status).toBe(200);
+    expect(reasig.data.activa).toBe(true);
+
+    // Regla: una sola rutina activa por persona — al asignar otra, la anterior pasa al historial
+    const adaptD2Nueva = await api('POST', `/rutinas/${rutinaBase.id}/adaptar`, trainer1Token, {
+      deportista_id: dep2.id,
+      notas: 'Nueva fase',
+    });
+    expect(adaptD2Nueva.status).toBe(201);
+    const activasTrasReemplazo = (await api('GET', `/rutinas/deportista/${dep2.id}`, trainer1Token)).data;
+    expect(activasTrasReemplazo).toHaveLength(1);
+    expect(activasTrasReemplazo[0].id).toBe(adaptD2Nueva.data.id);
+
     // R14: Iniciar entrenamiento EN_PROGRESO NO debe aparecer en historial todavía
     const histAntes = (await api('GET', `/entrenamientos/deportista/${dep2.id}/historial`, trainer1Token)).data;
     expect(histAntes).toHaveLength(0);
@@ -216,17 +305,36 @@ describe('Integración E2E — Contratos API y Reglas R1–R19', () => {
           carga_utilizada: 82.5,
           carga_objetivo_planificada: 80,
           unidad_carga: 'kg',
+          completado: true,
           molestias: 'Ninguna',
+        },
+        {
+          ejercicio_id: ejs[1].id,
+          series_realizadas: 4,
+          repeticiones_realizadas: 8,
+          carga_utilizada: 40,
+          carga_objetivo_planificada: 45,
+          unidad_carga: 'kg',
+          completado: false,
+          molestias: 'Falta de tiempo',
         },
       ],
     });
     expect(finalizada.status).toBe(201);
     expect(finalizada.data.estado).toBe('REALIZADO');
+    expect(finalizada.data.completitud).toEqual({
+      completados: 1,
+      total: 2,
+      porcentaje: 50,
+    });
 
     const histDespues = (await api('GET', `/entrenamientos/deportista/${dep2.id}/historial`, trainer1Token)).data;
     expect(histDespues).toHaveLength(1);
-    expect(histDespues[0].registros[0].carga_utilizada).toBe(82.5);
-    expect(histDespues[0].registros[0].carga_objetivo_planificada).toBe(80);
+    expect(histDespues[0].completitud).toEqual({ completados: 1, total: 2, porcentaje: 50 });
+    const regEj0 = histDespues[0].registros.find((r: any) => r.ejercicio_id === ejs[0].id);
+    expect(regEj0.carga_utilizada).toBe(82.5);
+    expect(regEj0.carga_objetivo_planificada).toBe(80);
+    expect(regEj0.completado).toBe(true);
 
     // R13: Modificar rutina base no altera el historial pasado
     await api('PUT', `/rutinas/${rutinaBase.id}`, trainer1Token, {
@@ -247,7 +355,8 @@ describe('Integración E2E — Contratos API y Reglas R1–R19', () => {
       await api('GET', `/entrenamientos/deportista/${dep2.id}/historial`, trainer1Token)
     ).data;
     expect(histTrasCambioRutina[0].rutina_nombre).toBe('Fuerza Full Body A');
-    expect(histTrasCambioRutina[0].registros[0].carga_utilizada).toBe(82.5);
+    const regTrasCambio = histTrasCambioRutina[0].registros.find((r: any) => r.ejercicio_id === ejs[0].id);
+    expect(regTrasCambio.carga_utilizada).toBe(82.5);
 
     // R16: Desvincular alumno NO elimina su historial
     const desv = await api('PATCH', `/alumnos/${dep2.id}/desvincular`, trainer1Token);
@@ -258,6 +367,21 @@ describe('Integración E2E — Contratos API y Reglas R1–R19', () => {
       await api('GET', `/entrenamientos/deportista/${dep2.id}/historial`, trainer1Token)
     ).data;
     expect(histTrasDesv).toHaveLength(1);
+
+    // Soft delete y reactivación de rutina base (el historial previo permanece intacto - R13)
+    const delRutina = await api('DELETE', `/rutinas/${rutinaBase.id}`, trainer1Token);
+    expect(delRutina.status).toBe(200);
+    expect(delRutina.data.activo).toBe(false);
+
+    const rutinasActivas = (await api('GET', '/rutinas', trainer1Token)).data;
+    expect(rutinasActivas.some((r: any) => r.id === rutinaBase.id)).toBe(false);
+
+    const rutinasConInactivas = (await api('GET', '/rutinas?incluir_inactivas=true', trainer1Token)).data;
+    expect(rutinasConInactivas.some((r: any) => r.id === rutinaBase.id)).toBe(true);
+
+    const reactRutina = await api('PATCH', `/rutinas/${rutinaBase.id}/reactivar`, trainer1Token);
+    expect(reactRutina.status).toBe(200);
+    expect(reactRutina.data.activo).toBe(true);
 
     // Deportista 1 sigue viendo su propio historial (R3)
     const miHistD1 = await api('GET', `/entrenamientos/deportista/${dep1.id}/historial`, dep1Token);

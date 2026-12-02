@@ -2,10 +2,11 @@ import { BusinessRuleViolationException } from '../../../shared/domain/exception
 import { EjercicioPlanificado, Rutina } from './rutina.domain';
 
 describe('Agregado Rutina y AdaptacionIndividual (R4, R5, R6, R8, R9, R10, R17, R19)', () => {
-  const crearEjercicio = (orden = 1, carga = 60, ejercicioId = 1) =>
+  const crearEjercicio = (orden = 1, carga = 60, ejercicioId = 1, dia = 'Día 1') =>
     EjercicioPlanificado.crear({
       ejercicioId,
       ejercicioNombre: 'Sentadilla',
+      dia,
       series: 4,
       repeticiones: 8,
       cargaObjetivo: carga,
@@ -39,6 +40,15 @@ describe('Agregado Rutina y AdaptacionIndividual (R4, R5, R6, R8, R9, R10, R17, 
         ejercicios: [crearEjercicio(1), crearEjercicio(1, 50, 2)],
       }),
     ).toThrow(BusinessRuleViolationException);
+
+    // Mismo orden #1 en días distintos SÍ es válido
+    const multiDia = Rutina.crear({
+      nombre: 'Split 2 Días',
+      entrenadorId: 1,
+      ejercicios: [crearEjercicio(1, 60, 1, 'Día 1'), crearEjercicio(1, 45, 2, 'Día 2')],
+    });
+    expect(multiDia.ejercicios).toHaveLength(2);
+    expect(multiDia.ejercicios[1].dia).toBe('Día 2');
 
     expect(() => crearEjercicio(0)).toThrow(BusinessRuleViolationException);
   });

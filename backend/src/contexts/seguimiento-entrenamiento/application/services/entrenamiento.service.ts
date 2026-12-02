@@ -111,6 +111,7 @@ export class EntrenamientoService {
       rutinaId: dto.rutina_id ?? null,
       rutinaNombre,
       fecha: dto.fecha,
+      estado: dto.estado ?? 'REALIZADO',
       observaciones: dto.observaciones,
       registros,
     });
@@ -170,25 +171,91 @@ export class EntrenamientoService {
     this.validarAccesoLectura(deportista, actor);
 
     const historial = await this.entrenamientoRepo.findHistorialByDeportistaId(deportistaId);
-    const ordenados = [...historial].sort(
+    const adaptacionesActivas = await this.rutinaRepo.findAdaptacionesByDeportistaId(
+      deportistaId,
+      false,
+    );
+    const rutinaVigente = adaptacionesActivas[0] ?? null;
+
+    if (!rutinaVigente) {
+      return {
+        deportista_id: deportistaId,
+        total_sesiones: 0,
+        rutina_vigente: null,
+        volumen_por_categoria: [],
+        series_temporales: [],
+      };
+    }
+
+    const todosEjercicios = await this.ejercicioRepo.findAll(true);
+    const categoriaPorEjercicioId = new Map(
+      todosEjercicios.map((e) => [e.id!, e.grupoMuscular]),
+    );
+
+    const categoriasDelPlan: string[] = [];
+    const volumenPorCategoria = new Map<
+      string,
+      {
+        categoria: string;
+        volumen_total: number;
+        carga_maxima: number;
+        series_totales: number;
+        repeticiones_totales: number;
+      }
+    >();
+
+    for (const ejPlan of rutinaVigente.ejercicios) {
+      const cat = categoriaPorEjercicioId.get(ejPlan.ejercicioId) ?? 'Sin categoría';
+      if (!volumenPorCategoria.has(cat)) {
+        categoriasDelPlan.push(cat);
+        volumenPorCategoria.set(cat, {
+          categoria: cat,
+          volumen_total: 0,
+          carga_maxima: 0,
+          series_totales: 0,
+          repeticiones_totales: 0,
+        });
+      }
+    }
+
+    const sesionesDeRutina = historial.filter(
+      (s) => s.rutinaId === rutinaVigente.rutinaBaseId,
+    );
+    const ordenados = [...sesionesDeRutina].sort(
       (a, b) => a.fecha.valor.getTime() - b.fecha.valor.getTime(),
     );
 
-    const puntos: PuntoEvolucion[] = [];
+    const puntos: Array<PuntoEvolucion & { categoria: string }> = [];
     for (const sesion of ordenados) {
       for (const reg of sesion.registros) {
-        if (ejercicioId && reg.ejercicioId !== ejercicioId) continue;
+        if (!reg.completado) continue;
+        const cat = categoriaPorEjercicioId.get(reg.ejercicioId) ?? 'Sin categoría';
+        if (!volumenPorCategoria.has(cat)) continue;
+
         const volumen =
-          reg.seriesRealizadas.valor *
-          reg.repeticionesRealizadas.valor *
-          reg.cargaUtilizada.valor;
+          Math.round(
+            reg.seriesRealizadas.valor *
+              reg.repeticionesRealizadas.valor *
+              reg.cargaUtilizada.valor *
+              100,
+          ) / 100;
+
+        const acumulado = volumenPorCategoria.get(cat)!;
+        acumulado.volumen_total = Math.round((acumulado.volumen_total + volumen) * 100) / 100;
+        acumulado.carga_maxima = Math.max(acumulado.carga_maxima, reg.cargaUtilizada.valor);
+        acumulado.series_totales += reg.seriesRealizadas.valor;
+        acumulado.repeticiones_totales +=
+          reg.seriesRealizadas.valor * reg.repeticionesRealizadas.valor;
+
+        if (ejercicioId && reg.ejercicioId !== ejercicioId) continue;
         puntos.push({
           fecha: sesion.fecha.toISOString(),
           ejercicioId: reg.ejercicioId,
           ejercicioNombre: reg.ejercicioNombre,
+          categoria: cat,
           cargaMaxima: reg.cargaUtilizada.valor,
           unidadCarga: reg.cargaUtilizada.unidad,
-          volumenTotal: Math.round(volumen * 100) / 100,
+          volumenTotal: volumen,
           seriesRealizadas: reg.seriesRealizadas.valor,
           repeticionesRealizadas: reg.repeticionesRealizadas.valor,
         });
@@ -197,11 +264,19 @@ export class EntrenamientoService {
 
     return {
       deportista_id: deportistaId,
-      total_sesiones: historial.length,
+      total_sesiones: sesionesDeRutina.length,
+      rutina_vigente: {
+        id: rutinaVigente.id,
+        rutina_base_id: rutinaVigente.rutinaBaseId,
+        nombre: rutinaVigente.rutinaNombre,
+        categorias: categoriasDelPlan,
+      },
+      volumen_por_categoria: [...volumenPorCategoria.values()],
       series_temporales: puntos.map((p) => ({
         fecha: p.fecha,
         ejercicio_id: p.ejercicioId,
         ejercicio_nombre: p.ejercicioNombre,
+        categoria: p.categoria,
         carga_maxima: p.cargaMaxima,
         unidad_carga: p.unidadCarga,
         volumen_total: p.volumenTotal,
@@ -253,25 +328,38 @@ export class EntrenamientoService {
 
     return items.map((item) => {
       const ejercicio = mapa.get(item.ejercicio_id);
-      if (!ejercicio) {
+      if (!ejercicio || !ejercicio.activo) {
         throw new BusinessRuleViolationException(
-          `El ejercicio con ID ${item.ejercicio_id} no existe en el catálogo (R12).`,
+          `El ejercicio con ID ${item.ejercicio_id} no existe o fue eliminado del catálogo (R12).`,
         );
       }
       return RegistroEjercicio.crear({
         ejercicioId: ejercicio.id!,
         ejercicioNombre: ejercicio.nombre,
+        dia: item.dia,
+        orden: item.orden,
         seriesRealizadas: item.series_realizadas,
         repeticionesRealizadas: item.repeticiones_realizadas,
         cargaUtilizada: item.carga_utilizada,
         unidadCarga: item.unidad_carga ?? 'kg',
         cargaObjetivoPlanificada: item.carga_objetivo_planificada ?? null,
+        completado: item.completado ?? true,
+        esExtra: item.es_extra ?? false,
         molestias: item.molestias,
       });
     });
   }
 
   private toSnakeCase(e: EntrenamientoRealizado) {
+    const total = e.registros.length;
+    const completados = e.registros.filter((r) => r.completado).length;
+    const porcentaje = total > 0 ? Math.round((completados / total) * 100) : 0;
+    const ordenados = [...e.registros].sort((a, b) => {
+      if (a.esExtra !== b.esExtra) return a.esExtra ? 1 : -1;
+      const cmpDia = (a.dia || 'Día 1').localeCompare(b.dia || 'Día 1', 'es', { numeric: true });
+      return cmpDia !== 0 ? cmpDia : a.orden - b.orden;
+    });
+
     return {
       id: e.id,
       deportista_id: e.deportistaId,
@@ -281,14 +369,23 @@ export class EntrenamientoService {
       fecha: e.fecha.toISOString(),
       estado: e.estado,
       observaciones: e.observaciones,
-      registros: e.registros.map((r) => ({
+      completitud: {
+        completados,
+        total,
+        porcentaje,
+      },
+      registros: ordenados.map((r) => ({
         ejercicio_id: r.ejercicioId,
         ejercicio_nombre: r.ejercicioNombre,
+        dia: r.dia,
+        orden: r.orden,
         series_realizadas: r.seriesRealizadas.valor,
         repeticiones_realizadas: r.repeticionesRealizadas.valor,
         carga_utilizada: r.cargaUtilizada.valor,
         unidad_carga: r.cargaUtilizada.unidad,
         carga_objetivo_planificada: r.cargaObjetivoPlanificada,
+        completado: r.completado,
+        es_extra: r.esExtra,
         molestias: r.molestias,
       })),
     };

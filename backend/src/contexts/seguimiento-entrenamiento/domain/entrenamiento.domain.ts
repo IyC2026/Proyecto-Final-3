@@ -16,21 +16,29 @@ export class RegistroEjercicio {
   private constructor(
     public readonly ejercicioId: number,
     public readonly ejercicioNombre: string,
+    public readonly dia: string,
+    public readonly orden: number,
     public readonly seriesRealizadas: CantidadSeries,
     public readonly repeticionesRealizadas: CantidadRepeticiones,
     public readonly cargaUtilizada: Carga,
     public readonly cargaObjetivoPlanificada: number | null,
+    public readonly completado: boolean,
+    public readonly esExtra: boolean,
     public readonly molestias: string,
   ) {}
 
   public static crear(params: {
     ejercicioId: number;
     ejercicioNombre?: string;
+    dia?: string;
+    orden?: number;
     seriesRealizadas: number;
     repeticionesRealizadas: number;
     cargaUtilizada: number;
     unidadCarga?: UnidadCarga;
     cargaObjetivoPlanificada?: number | null;
+    completado?: boolean;
+    esExtra?: boolean;
     molestias?: string;
   }): RegistroEjercicio {
     if (!params.ejercicioId || params.ejercicioId <= 0) {
@@ -50,10 +58,14 @@ export class RegistroEjercicio {
     return new RegistroEjercicio(
       params.ejercicioId,
       params.ejercicioNombre ?? '',
+      params.dia?.trim() || (params.esExtra ? 'Extra' : 'Día 1'),
+      params.orden ?? 1,
       CantidadSeries.crear(params.seriesRealizadas),
       CantidadRepeticiones.crear(params.repeticionesRealizadas),
       Carga.crear(params.cargaUtilizada, params.unidadCarga ?? 'kg'),
       params.cargaObjetivoPlanificada ?? null,
+      params.completado ?? true,
+      params.esExtra ?? false,
       params.molestias?.trim() ?? '',
     );
   }

@@ -2,13 +2,16 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { GestionAlumnosModule } from '../../gestion-alumnos/infrastructure/gestion-alumnos.module';
 import { HorarioService } from '../application/services/horario.service';
-import { HORARIO_REPOSITORY } from '../domain/horario.domain';
+import { HORARIO_REPOSITORY, RESERVA_TURNO_REPOSITORY } from '../domain/horario.domain';
 import { HorariosController } from './controllers/horarios.controller';
-import { HorarioOrmEntity } from './persistence/horario.orm-entity';
-import { HorarioTypeOrmRepository } from './persistence/horario.typeorm-repository';
+import { HorarioOrmEntity, ReservaTurnoOrmEntity } from './persistence/horario.orm-entity';
+import {
+  HorarioTypeOrmRepository,
+  ReservaTurnoTypeOrmRepository,
+} from './persistence/horario.typeorm-repository';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([HorarioOrmEntity]), GestionAlumnosModule],
+  imports: [TypeOrmModule.forFeature([HorarioOrmEntity, ReservaTurnoOrmEntity]), GestionAlumnosModule],
   controllers: [HorariosController],
   providers: [
     HorarioService,
@@ -16,7 +19,11 @@ import { HorarioTypeOrmRepository } from './persistence/horario.typeorm-reposito
       provide: HORARIO_REPOSITORY,
       useClass: HorarioTypeOrmRepository,
     },
+    {
+      provide: RESERVA_TURNO_REPOSITORY,
+      useClass: ReservaTurnoTypeOrmRepository,
+    },
   ],
-  exports: [HORARIO_REPOSITORY, HorarioService],
+  exports: [HORARIO_REPOSITORY, RESERVA_TURNO_REPOSITORY, HorarioService],
 })
 export class GestionHorariosModule {}

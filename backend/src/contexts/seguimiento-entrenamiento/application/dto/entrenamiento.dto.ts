@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import {
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsNotEmpty,
@@ -11,11 +12,20 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { UnidadCarga } from '../../../../shared/domain/value-objects/carga.vo';
+import { EstadoEntrenamiento } from '../../domain/entrenamiento.domain';
 
 export class RegistroEjercicioDto {
   @IsInt()
   @Min(1)
   ejercicio_id: number;
+
+  @IsOptional()
+  @IsString()
+  dia?: string;
+
+  @IsOptional()
+  @IsInt()
+  orden?: number;
 
   @IsInt()
   series_realizadas: number;
@@ -33,6 +43,14 @@ export class RegistroEjercicioDto {
   @IsNumber()
   @IsOptional()
   carga_objetivo_planificada?: number | null;
+
+  @IsBoolean()
+  @IsOptional()
+  completado?: boolean;
+
+  @IsBoolean()
+  @IsOptional()
+  es_extra?: boolean;
 
   @IsString()
   @IsOptional()
@@ -74,6 +92,10 @@ export class RegistrarEntrenamientoDto {
   @IsOptional()
   observaciones?: string;
 
+  @IsOptional()
+  @IsIn(['EN_PROGRESO', 'REALIZADO'])
+  estado?: EstadoEntrenamiento;
+
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => RegistroEjercicioDto)
@@ -84,6 +106,10 @@ export class ActualizarEntrenamientoDto {
   @IsString()
   @IsOptional()
   observaciones?: string;
+
+  @IsOptional()
+  @IsIn(['EN_PROGRESO', 'REALIZADO'])
+  estado?: EstadoEntrenamiento;
 
   @IsArray()
   @ValidateNested({ each: true })
