@@ -1,31 +1,100 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { ejercicioService } from '../../services/ejercicioService';
-import { Ejercicio } from '../../types/domain';
+import { CategoriaEjercicio, Ejercicio } from '../../types/domain';
 
 interface Props {
   ejercicios: Ejercicio[];
+  categorias: CategoriaEjercicio[];
   onReload: () => Promise<void>;
   notify: (msg: string, isError?: boolean) => void;
 }
 
-export function EjerciciosTab({ ejercicios, onReload, notify }: Props) {
+export function EjerciciosTab({ ejercicios, categorias, onReload, notify }: Props) {
   const [nombre, setNombre] = useState('');
-  const [grupo, setGrupo] = useState('Piernas');
+  const [grupo, setGrupo] = useState<string>('');
   const [descripcion, setDescripcion] = useState('');
-  const [filtro, setFiltro] = useState('');
+
+  const [nuevaCategoria, setNuevaCategoria] = useState('');
+  const [verCatEliminadas, setVerCatEliminadas] = useState(false);
+  const [todasCategorias, setTodasCategorias] = useState<CategoriaEjercicio[]>(categorias);
+
+  const [filtroTexto, setFiltroTexto] = useState('');
+  const [filtroCategoria, setFiltroCategoria] = useState('');
+  const [verEjEliminados, setVerEjEliminados] = useState(false);
+  const [todosEjercicios, setTodosEjercicios] = useState<Ejercicio[]>(ejercicios);
 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editNombre, setEditNombre] = useState('');
   const [editGrupo, setEditGrupo] = useState('');
   const [editDesc, setEditDesc] = useState('');
 
-  const filtrados = ejercicios.filter(
-    (e) =>
-      e.nombre.toLowerCase().includes(filtro.toLowerCase()) ||
-      e.grupoMuscular.toLowerCase().includes(filtro.toLowerCase()),
-  );
+  useEffect(() => {
+    if (!grupo && categorias.length > 0) {
+      setGrupo(categorias[0].nombre);
+    } else if (grupo && categorias.length > 0 && !categorias.some((c) => c.nombre === grupo)) {
+      setGrupo(categorias[0].nombre);
+    }
+  }, [categorias, grupo]);
 
-  async function handleCreate(e: FormEvent) {
+  useEffect(() => {
+    if (verCatEliminadas) {
+      ejercicioService.listarCategorias(true).then(setTodasCategorias).catch(() => {});
+    } else {
+      setTodasCategorias(categorias);
+    }
+  }, [verCatEliminadas, categorias]);
+
+  useEffect(() => {
+    if (verEjEliminados) {
+      ejercicioService.listar(true).then(setTodosEjercicios).catch(() => {});
+    } else {
+      setTodosEjercicios(ejercicios);
+    }
+  }, [verEjEliminados, ejercicios]);
+
+  const listaEjerciciosBase = verEjEliminados ? todosEjercicios : ejercicios;
+  const listaCategoriasBase = verCatEliminadas ? todasCategorias : categorias;
+
+  const filtrados = listaEjerciciosBase.filter((e) => {
+    const coincideTexto = e.nombre.toLowerCase().includes(filtroTexto.toLowerCase());
+    const coincideCat = !filtroCategoria || e.grupoMuscular === filtroCategoria;
+    return coincideTexto && coincideCat;
+  });
+
+  async function handleCreateCategoria(e: FormEvent) {
+    e.preventDefault();
+    try {
+      const creada = await ejercicioService.crearCategoria(nuevaCategoria);
+      setNuevaCategoria('');
+      await onReload();
+      setGrupo(creada.nombre);
+      notify(`Categoría "${creada.nombre}" disponible en el desplegable.`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Error al crear categoría.', true);
+    }
+  }
+
+  async function handleDeleteCategoria(cat: CategoriaEjercicio) {
+    try {
+      await ejercicioService.eliminarCategoria(cat.id);
+      await onReload();
+      notify(`Categoría "${cat.nombre}" dada de baja (soft delete).`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Error al eliminar categoría.', true);
+    }
+  }
+
+  async function handleReactivarCategoria(cat: CategoriaEjercicio) {
+    try {
+      await ejercicioService.reactivarCategoria(cat.id);
+      await onReload();
+      notify(`Categoría "${cat.nombre}" reactivada.`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Error al reactivar categoría.', true);
+    }
+  }
+
+  async function handleCreateEjercicio(e: FormEvent) {
     e.preventDefault();
     try {
       await ejercicioService.crear(nombre, descripcion, grupo);
@@ -49,39 +118,176 @@ export function EjerciciosTab({ ejercicios, onReload, notify }: Props) {
     }
   }
 
+  async function handleDeleteEjercicio(ej: Ejercicio) {
+    try {
+      await ejercicioService.eliminar(ej.id);
+      await onReload();
+      notify(`Ejercicio "${ej.nombre}" eliminado del catálogo (soft delete).`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Error al eliminar ejercicio.', true);
+    }
+  }
+
+  async function handleReactivarEjercicio(ej: Ejercicio) {
+    try {
+      await ejercicioService.reactivar(ej.id);
+      await onReload();
+      notify(`Ejercicio "${ej.nombre}" reactivado.`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Error al reactivar ejercicio.', true);
+    }
+  }
+
   return (
     <div className="grid">
-      <div className="card">
-        <h3>Nuevo Ejercicio</h3>
-        <form onSubmit={handleCreate}>
-          <label>Nombre</label>
-          <input value={nombre} onChange={(e) => setNombre(e.target.value)} required />
-          <label>Grupo Muscular</label>
-          <input value={grupo} onChange={(e) => setGrupo(e.target.value)} required />
-          <label>Descripción</label>
-          <textarea value={descripcion} onChange={(e) => setDescripcion(e.target.value)} rows={3} />
-          <button type="submit">Crear ejercicio</button>
-        </form>
+      <div>
+        <div className="card">
+          <h3>Nuevo Ejercicio</h3>
+          <form onSubmit={handleCreateEjercicio}>
+            <label>Nombre</label>
+            <input value={nombre} onChange={(e) => setNombre(e.target.value)} required />
+
+            <label>Categoría / Grupo Muscular</label>
+            <select value={grupo} onChange={(e) => setGrupo(e.target.value)} required>
+              {categorias.map((cat) => (
+                <option key={cat.id} value={cat.nombre}>
+                  {cat.nombre}
+                </option>
+              ))}
+            </select>
+
+            <label>Descripción</label>
+            <textarea
+              value={descripcion}
+              onChange={(e) => setDescripcion(e.target.value)}
+              rows={3}
+            />
+            <button type="submit" disabled={categorias.length === 0}>
+              Crear ejercicio
+            </button>
+          </form>
+        </div>
+
+        <div className="card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+            <h3 style={{ margin: 0 }}>Categorías del Desplegable</h3>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, fontWeight: 500 }}>
+              <input
+                type="checkbox"
+                style={{ width: 'auto', margin: 0 }}
+                checked={verCatEliminadas}
+                onChange={(e) => setVerCatEliminadas(e.target.checked)}
+              />
+              Ver eliminadas
+            </label>
+          </div>
+          <p style={{ fontSize: 13, color: '#64748b', marginTop: 0 }}>
+            Agregá o dá de baja (soft delete) categorías disponibles para el catálogo.
+          </p>
+          <form onSubmit={handleCreateCategoria} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+            <input
+              style={{ marginBottom: 0, flex: 1 }}
+              placeholder="Ej. Antebrazos, Movilidad, Pliometría..."
+              value={nuevaCategoria}
+              onChange={(e) => setNuevaCategoria(e.target.value)}
+              required
+            />
+            <button type="submit">+ Agregar</button>
+          </form>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 12 }}>
+            {listaCategoriasBase.map((c) => (
+              <span
+                key={c.id}
+                className={`badge ${c.activo ? '' : 'inactive'}`}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px' }}
+              >
+                <span>
+                  {c.nombre}
+                  {!c.activo ? ' (eliminada)' : ''}
+                </span>
+                {c.activo ? (
+                  <button
+                    type="button"
+                    title="Eliminar categoría (soft delete)"
+                    onClick={() => handleDeleteCategoria(c)}
+                    style={{
+                      background: 'transparent',
+                      color: '#0369a1',
+                      padding: '0 2px',
+                      fontSize: 14,
+                      lineHeight: 1,
+                    }}
+                  >
+                    ×
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    title="Reactivar categoría"
+                    onClick={() => handleReactivarCategoria(c)}
+                    style={{
+                      background: 'transparent',
+                      color: '#2563eb',
+                      padding: '0 2px',
+                      fontSize: 12,
+                      lineHeight: 1,
+                    }}
+                  >
+                    ↺
+                  </button>
+                )}
+              </span>
+            ))}
+          </div>
+        </div>
       </div>
 
       <div className="card">
-        <h3>Catálogo de Ejercicios</h3>
-        <input
-          placeholder="Buscar por nombre o grupo muscular..."
-          value={filtro}
-          onChange={(e) => setFiltro(e.target.value)}
-        />
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+          <h3 style={{ margin: 0 }}>Catálogo de Ejercicios ({filtrados.length})</h3>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, fontWeight: 500 }}>
+            <input
+              type="checkbox"
+              style={{ width: 'auto', margin: 0 }}
+              checked={verEjEliminados}
+              onChange={(e) => setVerEjEliminados(e.target.checked)}
+            />
+            Ver eliminados
+          </label>
+        </div>
+
+        <div style={{ display: 'flex', gap: 8 }}>
+          <input
+            style={{ flex: 1 }}
+            placeholder="Buscar por nombre..."
+            value={filtroTexto}
+            onChange={(e) => setFiltroTexto(e.target.value)}
+          />
+          <select
+            style={{ flex: 1 }}
+            value={filtroCategoria}
+            onChange={(e) => setFiltroCategoria(e.target.value)}
+          >
+            <option value="">Todas las categorías</option>
+            {categorias.map((c) => (
+              <option key={c.id} value={c.nombre}>
+                {c.nombre}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <table>
           <thead>
             <tr>
               <th>Nombre</th>
-              <th>Grupo</th>
+              <th>Categoría</th>
               <th>Acciones</th>
             </tr>
           </thead>
           <tbody>
             {filtrados.map((ej) => (
-              <tr key={ej.id}>
+              <tr key={ej.id} style={{ opacity: ej.activo ? 1 : 0.65 }}>
                 <td>
                   {editingId === ej.id ? (
                     <>
@@ -100,6 +306,12 @@ export function EjerciciosTab({ ejercicios, onReload, notify }: Props) {
                   ) : (
                     <>
                       <strong>{ej.nombre}</strong>
+                      {!ej.activo && (
+                        <>
+                          {' '}
+                          <span className="badge inactive">Eliminado</span>
+                        </>
+                      )}
                       {ej.descripcion && (
                         <>
                           <br />
@@ -111,11 +323,17 @@ export function EjerciciosTab({ ejercicios, onReload, notify }: Props) {
                 </td>
                 <td>
                   {editingId === ej.id ? (
-                    <input
+                    <select
                       value={editGrupo}
                       onChange={(e) => setEditGrupo(e.target.value)}
                       style={{ marginBottom: 0 }}
-                    />
+                    >
+                      {categorias.map((c) => (
+                        <option key={c.id} value={c.nombre}>
+                          {c.nombre}
+                        </option>
+                      ))}
+                    </select>
                   ) : (
                     <span className="badge">{ej.grupoMuscular}</span>
                   )}
@@ -135,18 +353,35 @@ export function EjerciciosTab({ ejercicios, onReload, notify }: Props) {
                       </button>
                     </div>
                   ) : (
-                    <button
-                      type="button"
-                      className="secondary"
-                      onClick={() => {
-                        setEditingId(ej.id);
-                        setEditNombre(ej.nombre);
-                        setEditGrupo(ej.grupoMuscular);
-                        setEditDesc(ej.descripcion);
-                      }}
-                    >
-                      Editar
-                    </button>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      {ej.activo ? (
+                        <>
+                          <button
+                            type="button"
+                            className="secondary"
+                            onClick={() => {
+                              setEditingId(ej.id);
+                              setEditNombre(ej.nombre);
+                              setEditGrupo(ej.grupoMuscular);
+                              setEditDesc(ej.descripcion);
+                            }}
+                          >
+                            Editar
+                          </button>
+                          <button
+                            type="button"
+                            className="danger"
+                            onClick={() => handleDeleteEjercicio(ej)}
+                          >
+                            Eliminar
+                          </button>
+                        </>
+                      ) : (
+                        <button type="button" onClick={() => handleReactivarEjercicio(ej)}>
+                          Reactivar
+                        </button>
+                      )}
+                    </div>
                   )}
                 </td>
               </tr>

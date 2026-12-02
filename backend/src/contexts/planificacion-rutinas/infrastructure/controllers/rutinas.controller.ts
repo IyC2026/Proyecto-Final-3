@@ -1,4 +1,15 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Post, Put } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthUser, CurrentUser } from '../../../../shared/infrastructure/auth/current-user.decorator';
 import { Roles } from '../../../../shared/infrastructure/auth/roles.decorator';
@@ -17,8 +28,11 @@ export class RutinasController {
 
   @Roles('PERSONAL_TRAINER', 'ADMIN')
   @Get()
-  listar(@CurrentUser() user: AuthUser) {
-    return this.rutinaService.listarPorEntrenador(user);
+  listar(
+    @CurrentUser() user: AuthUser,
+    @Query('incluir_inactivas') incluirInactivas?: string,
+  ) {
+    return this.rutinaService.listarPorEntrenador(user, incluirInactivas === 'true');
   }
 
   @Roles('PERSONAL_TRAINER', 'ADMIN')
@@ -35,6 +49,18 @@ export class RutinasController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.rutinaService.actualizar(id, dto, user);
+  }
+
+  @Roles('PERSONAL_TRAINER', 'ADMIN')
+  @Delete(':id')
+  eliminar(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser) {
+    return this.rutinaService.eliminar(id, user);
+  }
+
+  @Roles('PERSONAL_TRAINER', 'ADMIN')
+  @Patch(':id/reactivar')
+  reactivar(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser) {
+    return this.rutinaService.reactivar(id, user);
   }
 
   @Roles('PERSONAL_TRAINER', 'ADMIN')
@@ -57,11 +83,34 @@ export class RutinasController {
     return this.rutinaService.actualizarAdaptacion(adaptacionId, dto, user);
   }
 
+  @Roles('PERSONAL_TRAINER', 'ADMIN')
+  @Patch('adaptaciones/:adaptacionId/desasignar')
+  desasignarAdaptacion(
+    @Param('adaptacionId', ParseIntPipe) adaptacionId: number,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.rutinaService.desasignarAdaptacion(adaptacionId, user);
+  }
+
+  @Roles('PERSONAL_TRAINER', 'ADMIN')
+  @Patch('adaptaciones/:adaptacionId/reasignar')
+  reasignarAdaptacion(
+    @Param('adaptacionId', ParseIntPipe) adaptacionId: number,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.rutinaService.reasignarAdaptacion(adaptacionId, user);
+  }
+
   @Get('deportista/:deportistaId')
   listarPorDeportista(
     @Param('deportistaId', ParseIntPipe) deportistaId: number,
     @CurrentUser() user: AuthUser,
+    @Query('incluir_inactivas') incluirInactivas?: string,
   ) {
-    return this.rutinaService.listarPorDeportista(deportistaId, user);
+    return this.rutinaService.listarPorDeportista(
+      deportistaId,
+      user,
+      incluirInactivas === 'true',
+    );
   }
 }

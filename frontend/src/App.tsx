@@ -11,11 +11,12 @@ import { rutinaService } from './services/rutinaService';
 import { usuarioService } from './services/usuarioService';
 import {
   AdaptacionIndividual,
+  CategoriaEjercicio,
   Deportista,
   Ejercicio,
   EntrenamientoRealizado,
+  EvolucionRutina,
   HorarioTrabajo,
-  PuntoEvolucion,
   Rutina,
   Usuario,
 } from './types/domain';
@@ -31,6 +32,7 @@ export function App() {
   const [alumnos, setAlumnos] = useState<Deportista[]>([]);
   const [todosAlumnos, setTodosAlumnos] = useState<Deportista[]>([]);
   const [ejercicios, setEjercicios] = useState<Ejercicio[]>([]);
+  const [categorias, setCategorias] = useState<CategoriaEjercicio[]>([]);
   const [rutinas, setRutinas] = useState<Rutina[]>([]);
   const [horarios, setHorarios] = useState<HorarioTrabajo[]>([]);
 
@@ -38,7 +40,7 @@ export function App() {
   const [miPerfil, setMiPerfil] = useState<Deportista | null>(null);
   const [misRutinas, setMisRutinas] = useState<AdaptacionIndividual[]>([]);
   const [historial, setHistorial] = useState<EntrenamientoRealizado[]>([]);
-  const [evolucion, setEvolucion] = useState<PuntoEvolucion[]>([]);
+  const [evolucion, setEvolucion] = useState<EvolucionRutina | null>(null);
 
   const notify = useCallback((msg: string, isError = false) => {
     if (isError) {
@@ -56,8 +58,13 @@ export function App() {
       setLoading(true);
       setConnectionError(false);
       try {
-        const [ejs, hors] = await Promise.all([ejercicioService.listar(), horarioService.listar()]);
+        const [ejs, cats, hors] = await Promise.all([
+          ejercicioService.listar(),
+          ejercicioService.listarCategorias(),
+          horarioService.listar(),
+        ]);
         setEjercicios(ejs);
+        setCategorias(cats);
         setHorarios(hors);
 
         if (u.rol === 'PERSONAL_TRAINER' || u.rol === 'ADMIN') {
@@ -173,6 +180,7 @@ export function App() {
             alumnos={alumnos}
             todosAlumnos={todosAlumnos}
             ejercicios={ejercicios}
+            categorias={categorias}
             rutinas={rutinas}
             horarios={horarios}
             incluirInactivos={incluirInactivos}

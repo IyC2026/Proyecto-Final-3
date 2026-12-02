@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react';
 import { horarioService } from '../../services/horarioService';
 import { HorarioTrabajo } from '../../types/domain';
+import { CalendarioHorarios } from '../CalendarioHorarios';
 
 interface Props {
   horarios: HorarioTrabajo[];
@@ -29,8 +30,9 @@ export function HorariosTab({ horarios, onReload, notify }: Props) {
   }
 
   return (
-    <div className="grid">
-      <div className="card">
+    <>
+      <div className="grid">
+        <div className="card">
         <h3>Agregar Disponibilidad Horaria</h3>
         <p style={{ fontSize: 13, color: '#64748b', marginTop: 0 }}>
           Organizá tus franjas de trabajo (sin sistema de reservas).
@@ -107,6 +109,9 @@ export function HorariosTab({ horarios, onReload, notify }: Props) {
           </table>
         )}
       </div>
-    </div>
+      </div>
+
+      <CalendarioHorarios horarios={horarios} notify={notify} />
+    </>
   );
 }

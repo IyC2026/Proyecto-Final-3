@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { Deportista, Ejercicio, HorarioTrabajo, Rutina } from '../types/domain';
+import {
+  CategoriaEjercicio,
+  Deportista,
+  Ejercicio,
+  HorarioTrabajo,
+  Rutina,
+} from '../types/domain';
 import { AlumnosTab } from './trainer/AlumnosTab';
 import { EjerciciosTab } from './trainer/EjerciciosTab';
 import { HorariosTab } from './trainer/HorariosTab';
@@ -22,6 +28,7 @@ interface Props {
   alumnos: Deportista[];
   todosAlumnos: Deportista[];
   ejercicios: Ejercicio[];
+  categorias: CategoriaEjercicio[];
   rutinas: Rutina[];
   horarios: HorarioTrabajo[];
   incluirInactivos: boolean;
@@ -34,6 +41,7 @@ export function TrainerDashboard({
   alumnos,
   todosAlumnos,
   ejercicios,
+  categorias,
   rutinas,
   horarios,
   incluirInactivos,
@@ -69,7 +77,12 @@ export function TrainerDashboard({
       )}
 
       {tab === 'ejercicios' && (
-        <EjerciciosTab ejercicios={ejercicios} onReload={onReload} notify={notify} />
+        <EjerciciosTab
+          ejercicios={ejercicios}
+          categorias={categorias}
+          onReload={onReload}
+          notify={notify}
+        />
       )}
 
       {tab === 'rutinas' && (

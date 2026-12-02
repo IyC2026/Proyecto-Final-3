@@ -36,13 +36,13 @@ export class RutinaService {
     private readonly ejercicioRepo: IEjercicioRepository,
     @Inject(DEPORTISTA_REPOSITORY)
     private readonly deportistaRepo: IDeportistaRepository,
-  ) {}
+  ) { }
 
-  async listarPorEntrenador(actor: AuthUser) {
+  async listarPorEntrenador(actor: AuthUser, incluirInactivas = false) {
     const rutinas =
       actor.rol === 'ADMIN'
-        ? await this.rutinaRepo.findAll()
-        : await this.rutinaRepo.findByEntrenadorId(actor.id);
+        ? await this.rutinaRepo.findAll(incluirInactivas)
+        : await this.rutinaRepo.findByEntrenadorId(actor.id, incluirInactivas);
     return rutinas.map((r) => this.rutinaToSnakeCase(r));
   }
 
@@ -73,10 +73,36 @@ export class RutinaService {
     return this.rutinaToSnakeCase(guardada);
   }
 
+  async eliminar(id: number, trainer: AuthUser) {
+    const rutina = await this.rutinaRepo.findById(id);
+    if (!rutina) {
+      throw new EntityNotFoundDomainException('La rutina no existe.');
+    }
+    if (rutina.entrenadorId !== trainer.id && trainer.rol !== 'ADMIN') {
+      throw new ForbiddenDomainException('No puede eliminar rutinas de otro entrenador.');
+    }
+    rutina.desactivar();
+    const guardada = await this.rutinaRepo.save(rutina);
+    return this.rutinaToSnakeCase(guardada);
+  }
+
+  async reactivar(id: number, trainer: AuthUser) {
+    const rutina = await this.rutinaRepo.findById(id);
+    if (!rutina) {
+      throw new EntityNotFoundDomainException('La rutina no existe.');
+    }
+    if (rutina.entrenadorId !== trainer.id && trainer.rol !== 'ADMIN') {
+      throw new ForbiddenDomainException('No puede reactivar rutinas de otro entrenador.');
+    }
+    rutina.reactivar();
+    const guardada = await this.rutinaRepo.save(rutina);
+    return this.rutinaToSnakeCase(guardada);
+  }
+
   async adaptarYAsignar(rutinaBaseId: number, dto: AdaptarRutinaDto, trainer: AuthUser) {
     const rutinaBase = await this.rutinaRepo.findById(rutinaBaseId);
-    if (!rutinaBase) {
-      throw new EntityNotFoundDomainException('La rutina base no existe (R9).');
+    if (!rutinaBase || !rutinaBase.activo) {
+      throw new EntityNotFoundDomainException('La rutina base no existe o fue eliminada (R9).');
     }
     if (rutinaBase.entrenadorId !== trainer.id && trainer.rol !== 'ADMIN') {
       throw new ForbiddenDomainException('No tiene permisos sobre esta rutina.');
@@ -100,6 +126,16 @@ export class RutinaService {
     const ejerciciosAdaptados = dto.ejercicios
       ? await this.construirEjerciciosPlanificados(dto.ejercicios)
       : undefined;
+
+    // Regla: una única rutina activa por deportista; las anteriores pasan al historial.
+    const activasPrevias = await this.rutinaRepo.findAdaptacionesByDeportistaId(
+      deportista.id!,
+      false,
+    );
+    for (const previa of activasPrevias) {
+      previa.desasignar();
+      await this.rutinaRepo.saveAdaptacion(previa);
+    }
 
     const adaptacion = rutinaBase.adaptarParaDeportista(
       deportista.id!,
@@ -126,7 +162,50 @@ export class RutinaService {
     return this.adaptacionToSnakeCase(guardada);
   }
 
-  async listarPorDeportista(deportistaId: number, actor: AuthUser) {
+  async desasignarAdaptacion(adaptacionId: number, trainer: AuthUser) {
+    const adaptacion = await this.rutinaRepo.findAdaptacionById(adaptacionId);
+    if (!adaptacion) {
+      throw new EntityNotFoundDomainException('La asignación de rutina no existe.');
+    }
+    if (adaptacion.entrenadorId !== trainer.id && trainer.rol !== 'ADMIN') {
+      throw new ForbiddenDomainException(
+        'Solo el entrenador responsable puede desasociar esta rutina (R2).',
+      );
+    }
+    adaptacion.desasignar();
+    const guardada = await this.rutinaRepo.saveAdaptacion(adaptacion);
+    return this.adaptacionToSnakeCase(guardada);
+  }
+
+  async reasignarAdaptacion(adaptacionId: number, trainer: AuthUser) {
+    const adaptacion = await this.rutinaRepo.findAdaptacionById(adaptacionId);
+    if (!adaptacion) {
+      throw new EntityNotFoundDomainException('La asignación de rutina no existe.');
+    }
+    if (adaptacion.entrenadorId !== trainer.id && trainer.rol !== 'ADMIN') {
+      throw new ForbiddenDomainException(
+        'Solo el entrenador responsable puede reasociar esta rutina (R2).',
+      );
+    }
+
+    // Regla: una única rutina activa por deportista; las anteriores pasan al historial.
+    const activasPrevias = await this.rutinaRepo.findAdaptacionesByDeportistaId(
+      adaptacion.deportistaId,
+      false,
+    );
+    for (const previa of activasPrevias) {
+      if (previa.id !== adaptacion.id) {
+        previa.desasignar();
+        await this.rutinaRepo.saveAdaptacion(previa);
+      }
+    }
+
+    adaptacion.reasignar();
+    const guardada = await this.rutinaRepo.saveAdaptacion(adaptacion);
+    return this.adaptacionToSnakeCase(guardada);
+  }
+
+  async listarPorDeportista(deportistaId: number, actor: AuthUser, incluirInactivas = false) {
     const deportista = await this.deportistaRepo.findById(deportistaId);
     if (!deportista) {
       throw new EntityNotFoundDomainException('El deportista no existe.');
@@ -141,7 +220,10 @@ export class RutinaService {
       );
     }
 
-    const adaptaciones = await this.rutinaRepo.findAdaptacionesByDeportistaId(deportistaId);
+    const adaptaciones = await this.rutinaRepo.findAdaptacionesByDeportistaId(
+      deportistaId,
+      incluirInactivas,
+    );
     return adaptaciones.map((a) => this.adaptacionToSnakeCase(a));
   }
 
@@ -159,19 +241,21 @@ export class RutinaService {
 
     return items.map((item) => {
       const ejercicio = mapa.get(item.ejercicio_id);
-      if (!ejercicio) {
+      if (!ejercicio || !ejercicio.activo) {
         throw new BusinessRuleViolationException(
-          `El ejercicio con ID ${item.ejercicio_id} no existe en el catálogo (R5).`,
+          `El ejercicio con ID ${item.ejercicio_id} no existe o fue eliminado del catálogo (R5).`,
         );
       }
       return EjercicioPlanificado.crear({
         ejercicioId: ejercicio.id!,
         ejercicioNombre: ejercicio.nombre,
+        dia: item.dia,
         series: item.series,
         repeticiones: item.repeticiones,
-        cargaObjetivo: item.carga_objetivo,
+        cargaObjetivo: item.carga_objetivo ?? 0,
         unidadCarga: item.unidad_carga ?? 'kg',
         orden: item.orden,
+        nota: item.nota,
       });
     });
   }
@@ -183,14 +267,17 @@ export class RutinaService {
       descripcion: r.descripcion,
       entrenador_id: r.entrenadorId,
       es_base: r.esBase,
+      activo: r.activo,
       ejercicios: r.ejercicios.map((e) => ({
         ejercicio_id: e.ejercicioId,
         ejercicio_nombre: e.ejercicioNombre,
+        dia: e.dia,
         series: e.series.valor,
         repeticiones: e.repeticiones.valor,
         carga_objetivo: e.cargaObjetivo.valor,
         unidad_carga: e.cargaObjetivo.unidad,
         orden: e.orden,
+        nota: e.nota,
       })),
     };
   }
@@ -203,14 +290,19 @@ export class RutinaService {
       deportista_id: a.deportistaId,
       entrenador_id: a.entrenadorId,
       notas: a.notas,
+      activa: a.activa,
+      fecha_asignacion: a.fechaAsignacion,
+      fecha_desasignacion: a.fechaDesasignacion,
       ejercicios: a.ejercicios.map((e) => ({
         ejercicio_id: e.ejercicioId,
         ejercicio_nombre: e.ejercicioNombre,
+        dia: e.dia,
         series: e.series.valor,
         repeticiones: e.repeticiones.valor,
         carga_objetivo: e.cargaObjetivo.valor,
         unidad_carga: e.cargaObjetivo.unidad,
         orden: e.orden,
+        nota: e.nota,
       })),
     };
   }

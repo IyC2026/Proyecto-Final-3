@@ -23,6 +23,9 @@ export class RutinaOrmEntity {
   @Column({ name: 'es_base', type: 'boolean', default: true })
   esBase: boolean;
 
+  @Column({ type: 'boolean', default: true })
+  activo: boolean;
+
   @OneToMany(() => EjercicioPlanificadoOrmEntity, (e) => e.rutina, {
     cascade: true,
     eager: true,
@@ -36,6 +39,7 @@ export class RutinaOrmEntity {
       descripcion: this.descripcion,
       entrenadorId: this.entrenadorId,
       esBase: this.esBase,
+      activo: this.activo ?? true,
       ejercicios: (this.ejercicios ?? []).map((e) => e.toDomain()),
     });
   }
@@ -47,6 +51,7 @@ export class RutinaOrmEntity {
     orm.descripcion = r.descripcion;
     orm.entrenadorId = r.entrenadorId;
     orm.esBase = r.esBase;
+    orm.activo = r.activo;
     orm.ejercicios = r.ejercicios.map((e) => EjercicioPlanificadoOrmEntity.fromDomain(e));
     return orm;
   }
@@ -67,6 +72,9 @@ export class EjercicioPlanificadoOrmEntity {
   @Column({ name: 'ejercicio_nombre', type: 'varchar', length: 120 })
   ejercicioNombre: string;
 
+  @Column({ type: 'varchar', length: 40, default: 'Día 1' })
+  dia: string;
+
   @Column({ type: 'int' })
   series: number;
 
@@ -82,15 +90,20 @@ export class EjercicioPlanificadoOrmEntity {
   @Column({ type: 'int' })
   orden: number;
 
+  @Column({ type: 'varchar', length: 255, default: '' })
+  nota: string;
+
   toDomain(): EjercicioPlanificado {
     return EjercicioPlanificado.crear({
       ejercicioId: this.ejercicioId,
       ejercicioNombre: this.ejercicioNombre,
+      dia: this.dia || 'Día 1',
       series: this.series,
       repeticiones: this.repeticiones,
       cargaObjetivo: this.cargaObjetivo,
       unidadCarga: this.unidadCarga,
       orden: this.orden,
+      nota: this.nota ?? '',
     });
   }
 
@@ -98,11 +111,13 @@ export class EjercicioPlanificadoOrmEntity {
     const orm = new EjercicioPlanificadoOrmEntity();
     orm.ejercicioId = e.ejercicioId;
     orm.ejercicioNombre = e.ejercicioNombre;
+    orm.dia = e.dia;
     orm.series = e.series.valor;
     orm.repeticiones = e.repeticiones.valor;
     orm.cargaObjetivo = e.cargaObjetivo.valor;
     orm.unidadCarga = e.cargaObjetivo.unidad;
     orm.orden = e.orden;
+    orm.nota = e.nota;
     return orm;
   }
 }
@@ -127,6 +142,15 @@ export class AdaptacionOrmEntity {
   @Column({ type: 'text', default: '' })
   notas: string;
 
+  @Column({ type: 'boolean', default: true })
+  activa: boolean;
+
+  @Column({ name: 'fecha_asignacion', type: 'varchar', length: 40, nullable: true })
+  fechaAsignacion: string | null;
+
+  @Column({ name: 'fecha_desasignacion', type: 'varchar', length: 40, nullable: true })
+  fechaDesasignacion: string | null;
+
   @Column({ name: 'ejercicios_json', type: 'text' })
   ejerciciosJson: string;
 
@@ -134,11 +158,13 @@ export class AdaptacionOrmEntity {
     const parsed = JSON.parse(this.ejerciciosJson) as Array<{
       ejercicioId: number;
       ejercicioNombre: string;
+      dia?: string;
       series: number;
       repeticiones: number;
       cargaObjetivo: number;
       unidadCarga: UnidadCarga;
       orden: number;
+      nota?: string;
     }>;
     return AdaptacionIndividual.crear({
       id: this.id,
@@ -147,6 +173,9 @@ export class AdaptacionOrmEntity {
       deportistaId: this.deportistaId,
       entrenadorId: this.entrenadorId,
       notas: this.notas,
+      activa: this.activa ?? true,
+      fechaAsignacion: this.fechaAsignacion ?? null,
+      fechaDesasignacion: this.fechaDesasignacion ?? null,
       ejercicios: parsed.map((p) => EjercicioPlanificado.crear(p)),
     });
   }
@@ -159,15 +188,20 @@ export class AdaptacionOrmEntity {
     orm.deportistaId = a.deportistaId;
     orm.entrenadorId = a.entrenadorId;
     orm.notas = a.notas;
+    orm.activa = a.activa;
+    orm.fechaAsignacion = a.fechaAsignacion;
+    orm.fechaDesasignacion = a.fechaDesasignacion;
     orm.ejerciciosJson = JSON.stringify(
       a.ejercicios.map((e) => ({
         ejercicioId: e.ejercicioId,
         ejercicioNombre: e.ejercicioNombre,
+        dia: e.dia,
         series: e.series.valor,
         repeticiones: e.repeticiones.valor,
         cargaObjetivo: e.cargaObjetivo.valor,
         unidadCarga: e.cargaObjetivo.unidad,
         orden: e.orden,
+        nota: e.nota,
       })),
     );
     return orm;

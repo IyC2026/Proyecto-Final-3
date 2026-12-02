@@ -1,5 +1,11 @@
 import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
+export class CreateCategoriaEjercicioDto {
+  @IsString()
+  @IsNotEmpty()
+  nombre: string;
+}
+
 export class CreateEjercicioDto {
   @IsString()
   @IsNotEmpty()

@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { IsInt, IsNotEmpty, IsOptional, IsPositive, IsString } from 'class-validator';
 
 export class CreateHorarioDto {
   @IsString()
@@ -16,4 +16,14 @@ export class CreateHorarioDto {
   @IsString()
   @IsOptional()
   notas?: string;
+}
+
+export class CreateReservaTurnoDto {
+  @IsInt()
+  @IsPositive()
+  horario_id: number;
+
+  @IsString()
+  @IsNotEmpty()
+  semana_inicio: string;
 }
