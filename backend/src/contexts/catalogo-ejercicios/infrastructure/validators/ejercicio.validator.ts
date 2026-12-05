@@ -1,13 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { BusinessRuleViolationException } from '../../../../shared/domain/exceptions/domain.exception';
 import {
-  BusinessRuleViolationException,
-} from '../../../../shared/domain/exceptions/domain.exception';
-import {
-  CategoriaEjercicio,
   CATEGORIA_EJERCICIO_REPOSITORY,
+  CategoriaEjercicio,
   ICategoriaEjercicioRepository,
 } from '../../domain/ejercicio.domain';
 
+/**
+ * Validator de infraestructura: valida reglas que requieren consultar la base de datos.
+ * La validación de formato del DTO la cubren los decoradores @IsNotEmpty() / @IsString() en ejercicio.dto.ts.
+ */
 @Injectable()
 export class EjercicioValidator {
   constructor(
@@ -16,14 +18,10 @@ export class EjercicioValidator {
   ) {}
 
   async validarCategoriaActiva(nombreCategoria: string): Promise<CategoriaEjercicio> {
-    const limpio = nombreCategoria?.trim();
-    if (!limpio) {
-      throw new BusinessRuleViolationException('Debe seleccionar una categoría válida.');
-    }
-    const categoria = await this.categoriaRepo.findByNombre(limpio);
+    const categoria = await this.categoriaRepo.findByNombre(nombreCategoria.trim());
     if (!categoria || !categoria.activo) {
       throw new BusinessRuleViolationException(
-        `La categoría "${limpio}" no existe o está eliminada. Seleccioná una activa del desplegable.`,
+        `La categoría "${nombreCategoria}" no existe o está eliminada. Seleccioná una activa del desplegable.`,
       );
     }
     return categoria;

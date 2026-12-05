@@ -8,7 +8,7 @@ import { EliminarCategoriaUseCase } from '../application/use-cases/eliminar-cate
 import { EliminarEjercicioUseCase } from '../application/use-cases/eliminar-ejercicio.use-case';
 import { ReactivarCategoriaUseCase } from '../application/use-cases/reactivar-categoria.use-case';
 import { ReactivarEjercicioUseCase } from '../application/use-cases/reactivar-ejercicio.use-case';
-import { EjercicioValidator } from '../application/validators/ejercicio.validator';
+import { EjercicioValidator } from './validators/ejercicio.validator';
 import {
   CATEGORIA_EJERCICIO_REPOSITORY,
   EJERCICIO_REPOSITORY,

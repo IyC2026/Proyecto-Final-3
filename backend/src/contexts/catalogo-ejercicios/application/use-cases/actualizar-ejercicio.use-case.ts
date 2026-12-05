@@ -6,7 +6,7 @@ import {
 } from '../../domain/ejercicio.domain';
 import { UpdateEjercicioDto } from '../dto/ejercicio.dto';
 import { EjercicioMapper } from '../mappers/ejercicio.mapper';
-import { EjercicioValidator } from '../validators/ejercicio.validator';
+import { EjercicioValidator } from '../../infrastructure/validators/ejercicio.validator';
 
 @Injectable()
 export class ActualizarEjercicioUseCase {
