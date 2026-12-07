@@ -12,7 +12,7 @@ import {
 import {
   DEPORTISTA_REPOSITORY,
   IDeportistaRepository,
-} from '../../../gestion-alumnos/domain/deportista.domain';
+} from '../../../gestion-deportistas/domain/deportista.domain';
 import {
   AdaptacionIndividual,
   EjercicioPlanificado,

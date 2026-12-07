@@ -12,14 +12,14 @@ import {
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthUser, CurrentUser } from '../../../../shared/infrastructure/auth/current-user.decorator';
 import { Roles } from '../../../../shared/infrastructure/auth/roles.decorator';
-import { CreateAlumnoDto, UpdateAlumnoDto } from '../../application/dto/alumno.dto';
-import { AlumnoService } from '../../application/services/alumno.service';
+import { CreateDeportistaDto, UpdateDeportistaDto } from '../../application/dto/deportista.dto';
+import { DeportistaService } from '../../application/services/deportista.service';
 
-@ApiTags('Gestión de Alumnos')
+@ApiTags('Gestión de Deportistas')
 @ApiBearerAuth()
-@Controller('alumnos')
-export class AlumnosController {
-  constructor(private readonly alumnoService: AlumnoService) {}
+@Controller('deportistas')
+export class DeportistasController {
+  constructor(private readonly deportistaService: DeportistaService) {}
 
   @Roles('PERSONAL_TRAINER', 'ADMIN')
   @Get()
@@ -27,45 +27,45 @@ export class AlumnosController {
     @CurrentUser() user: AuthUser,
     @Query('incluir_inactivos') incluirInactivos?: string,
   ) {
-    return this.alumnoService.listarPorEntrenador(user, incluirInactivos === 'true');
+    return this.deportistaService.listarPorEntrenador(user, incluirInactivos === 'true');
   }
 
   @Roles('DEPORTISTA')
   @Get('mi-perfil')
   miPerfil(@CurrentUser() user: AuthUser) {
-    return this.alumnoService.obtenerMiPerfil(user);
+    return this.deportistaService.obtenerMiPerfil(user);
   }
 
   @Get(':id')
   obtener(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser) {
-    return this.alumnoService.obtenerPorId(id, user);
+    return this.deportistaService.obtenerPorId(id, user);
   }
 
   @Roles('PERSONAL_TRAINER', 'ADMIN')
   @Post()
-  crear(@Body() dto: CreateAlumnoDto, @CurrentUser() user: AuthUser) {
-    return this.alumnoService.crear(dto, user);
+  crear(@Body() dto: CreateDeportistaDto, @CurrentUser() user: AuthUser) {
+    return this.deportistaService.crear(dto, user);
   }
 
   @Roles('PERSONAL_TRAINER', 'ADMIN')
   @Put(':id')
   actualizar(
     @Param('id', ParseIntPipe) id: number,
-    @Body() dto: UpdateAlumnoDto,
+    @Body() dto: UpdateDeportistaDto,
     @CurrentUser() user: AuthUser,
   ) {
-    return this.alumnoService.actualizar(id, dto, user);
+    return this.deportistaService.actualizar(id, dto, user);
   }
 
   @Roles('PERSONAL_TRAINER', 'ADMIN')
   @Patch(':id/desvincular')
   desvincular(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser) {
-    return this.alumnoService.desvincular(id, user);
+    return this.deportistaService.desvincular(id, user);
   }
 
   @Roles('PERSONAL_TRAINER', 'ADMIN')
   @Patch(':id/reactivar')
   reactivar(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser) {
-    return this.alumnoService.reactivar(id, user);
+    return this.deportistaService.reactivar(id, user);
   }
 }
