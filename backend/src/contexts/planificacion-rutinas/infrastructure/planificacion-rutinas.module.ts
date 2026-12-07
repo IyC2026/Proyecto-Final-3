@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CatalogoEjerciciosModule } from '../../catalogo-ejercicios/infrastructure/catalogo-ejercicios.module';
-import { GestionAlumnosModule } from '../../gestion-alumnos/infrastructure/gestion-alumnos.module';
+import { GestionDeportistasModule } from '../../gestion-deportistas/infrastructure/gestion-deportistas.module';
 import { RutinaService } from '../application/services/rutina.service';
 import { RUTINA_REPOSITORY } from '../domain/rutina.domain';
 import { RutinasController } from './controllers/rutinas.controller';
@@ -20,7 +20,7 @@ import { RutinaTypeOrmRepository } from './persistence/rutina.typeorm-repository
       AdaptacionOrmEntity,
     ]),
     CatalogoEjerciciosModule,
-    GestionAlumnosModule,
+    GestionDeportistasModule,
   ],
   controllers: [RutinasController],
   providers: [

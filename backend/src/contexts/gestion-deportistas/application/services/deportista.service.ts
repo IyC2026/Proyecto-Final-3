@@ -16,10 +16,10 @@ import {
   Deportista,
   IDeportistaRepository,
 } from '../../domain/deportista.domain';
-import { CreateAlumnoDto, UpdateAlumnoDto } from '../dto/alumno.dto';
+import { CreateDeportistaDto, UpdateDeportistaDto } from '../dto/deportista.dto';
 
 @Injectable()
-export class AlumnoService {
+export class DeportistaService {
   constructor(
     @Inject(DEPORTISTA_REPOSITORY)
     private readonly deportistaRepo: IDeportistaRepository,
@@ -27,7 +27,7 @@ export class AlumnoService {
     private readonly usuarioRepo: IUsuarioRepository,
   ) {}
 
-  async crear(dto: CreateAlumnoDto, trainer: AuthUser) {
+  async crear(dto: CreateDeportistaDto, trainer: AuthUser) {
     let usuario = await this.usuarioRepo.findByEmail(dto.email);
     if (usuario) {
       if (usuario.rol !== 'DEPORTISTA') {
@@ -89,7 +89,7 @@ export class AlumnoService {
     return this.toSnakeCase(deportista);
   }
 
-  async actualizar(id: number, dto: UpdateAlumnoDto, trainer: AuthUser) {
+  async actualizar(id: number, dto: UpdateDeportistaDto, trainer: AuthUser) {
     const deportista = await this.deportistaRepo.findById(id);
     if (!deportista) {
       throw new EntityNotFoundDomainException('El deportista no existe.');

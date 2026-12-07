@@ -1,7 +1,7 @@
 import { BusinessRuleViolationException } from '../../../shared/domain/exceptions/domain.exception';
 
 /**
- * Entidad Deportista (Alumno) — Reglas R1, R2, R16.
+ * Entidad Deportista — Reglas R1, R2, R16.
  * Cada deportista debe estar asociado a un entrenador personal responsable (R1).
  * Al desvincularse pasa a inactivo sin eliminar su historial (R16).
  */

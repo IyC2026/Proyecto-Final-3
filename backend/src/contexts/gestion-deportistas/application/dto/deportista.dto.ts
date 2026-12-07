@@ -1,6 +1,6 @@
 import { IsEmail, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
-export class CreateAlumnoDto {
+export class CreateDeportistaDto {
   @IsString()
   @IsNotEmpty()
   nombre: string;
@@ -17,7 +17,7 @@ export class CreateAlumnoDto {
   objetivo?: string;
 }
 
-export class UpdateAlumnoDto {
+export class UpdateDeportistaDto {
   @IsString()
   @IsOptional()
   nombre?: string;

@@ -13,7 +13,7 @@ import {
   DEPORTISTA_REPOSITORY,
   Deportista,
   IDeportistaRepository,
-} from '../../../gestion-alumnos/domain/deportista.domain';
+} from '../../../gestion-deportistas/domain/deportista.domain';
 import {
   IRutinaRepository,
   RUTINA_REPOSITORY,

@@ -17,7 +17,7 @@ import {
   DEPORTISTA_REPOSITORY,
   Deportista,
   IDeportistaRepository,
-} from '../contexts/gestion-alumnos/domain/deportista.domain';
+} from '../contexts/gestion-deportistas/domain/deportista.domain';
 import {
   HORARIO_REPOSITORY,
   HorarioTrabajo,

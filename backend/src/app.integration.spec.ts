@@ -74,21 +74,21 @@ describe('Integración E2E — Contratos API y Reglas R1–R19', () => {
   });
 
   it('R15: rechaza requests sin token con 401', async () => {
-    const res = await api('GET', '/alumnos');
+    const res = await api('GET', '/deportistas');
     expect(res.status).toBe(401);
   });
 
   it('R1, R2, R3: aísla acceso entre entrenadores y entre deportistas (403)', async () => {
-    const alumnosT1 = await api('GET', '/alumnos', trainer1Token);
-    expect(alumnosT1.status).toBe(200);
-    const dep1Id = alumnosT1.data[0].id;
+    const deportistasT1 = await api('GET', '/deportistas', trainer1Token);
+    expect(deportistasT1.status).toBe(200);
+    const dep1Id = deportistasT1.data[0].id;
 
     // Trainer 2 no puede ver historial ni editar deportista de Trainer 1 (R2)
     const histT2 = await api('GET', `/entrenamientos/deportista/${dep1Id}/historial`, trainer2Token);
     expect(histT2.status).toBe(403);
 
     // Trainer 1 crea segundo deportista D2
-    const crearD2 = await api('POST', '/alumnos', trainer1Token, {
+    const crearD2 = await api('POST', '/deportistas', trainer1Token, {
       nombre: 'Mateo Díaz',
       email: 'mateo@gym.com',
       objetivo: 'Resistencia',
@@ -97,7 +97,7 @@ describe('Integración E2E — Contratos API y Reglas R1–R19', () => {
     const dep2Id = crearD2.data.id;
 
     // Email duplicado devuelve 409 (R1)
-    const dup = await api('POST', '/alumnos', trainer1Token, {
+    const dup = await api('POST', '/deportistas', trainer1Token, {
       nombre: 'Mateo Duplicado',
       email: 'mateo@gym.com',
       objetivo: 'Otro',
@@ -221,9 +221,9 @@ describe('Integración E2E — Contratos API y Reglas R1–R19', () => {
   });
 
   it('R8, R9, R10, R13, R14, R16: adaptación aislada, sesión EN_PROGRESO vs REALIZADO, historial inmutable y desvinculación', async () => {
-    const alumnos = (await api('GET', '/alumnos', trainer1Token)).data;
-    const dep1 = alumnos.find((a: any) => a.email === 'deportista@gym.com');
-    const dep2 = alumnos.find((a: any) => a.email === 'mateo@gym.com');
+    const deportistas = (await api('GET', '/deportistas', trainer1Token)).data;
+    const dep1 = deportistas.find((a: any) => a.email === 'deportista@gym.com');
+    const dep2 = deportistas.find((a: any) => a.email === 'mateo@gym.com');
     const ejs = (await api('GET', '/ejercicios', trainer1Token)).data;
     const rutinas = (await api('GET', '/rutinas', trainer1Token)).data;
     const rutinaBase = rutinas[0];
@@ -358,8 +358,8 @@ describe('Integración E2E — Contratos API y Reglas R1–R19', () => {
     const regTrasCambio = histTrasCambioRutina[0].registros.find((r: any) => r.ejercicio_id === ejs[0].id);
     expect(regTrasCambio.carga_utilizada).toBe(82.5);
 
-    // R16: Desvincular alumno NO elimina su historial
-    const desv = await api('PATCH', `/alumnos/${dep2.id}/desvincular`, trainer1Token);
+    // R16: Desvincular deportista NO elimina su historial
+    const desv = await api('PATCH', `/deportistas/${dep2.id}/desvincular`, trainer1Token);
     expect(desv.status).toBe(200);
     expect(desv.data.activo).toBe(false);
 
