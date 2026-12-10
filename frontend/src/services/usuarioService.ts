@@ -6,6 +6,14 @@ interface LoginResponseApi {
   usuario: Usuario;
 }
 
+export interface UsuarioAdminItem {
+  id: number;
+  nombre: string;
+  email: string;
+  rol: RolUsuario;
+  activo: boolean;
+}
+
 export const usuarioService = {
   async login(email: string, password: string): Promise<Usuario> {
     const res = await httpClient.post<LoginResponseApi>('/auth/login', {
@@ -27,6 +35,25 @@ export const usuarioService = {
 
   async me(): Promise<Usuario> {
     return httpClient.get<Usuario>('/auth/me');
+  },
+
+  async listarEntrenadores(): Promise<UsuarioAdminItem[]> {
+    return httpClient.get<UsuarioAdminItem[]>('/auth/entrenadores');
+  },
+
+  async actualizarUsuario(
+    id: number,
+    data: { nombre?: string; email?: string; password?: string },
+  ): Promise<UsuarioAdminItem> {
+    return httpClient.patch<UsuarioAdminItem>(`/auth/usuarios/${id}`, data);
+  },
+
+  async pausarUsuario(id: number): Promise<UsuarioAdminItem> {
+    return httpClient.patch<UsuarioAdminItem>(`/auth/usuarios/${id}/pausar`);
+  },
+
+  async reactivarUsuario(id: number): Promise<UsuarioAdminItem> {
+    return httpClient.patch<UsuarioAdminItem>(`/auth/usuarios/${id}/reactivar`);
   },
 
   logout(): void {

@@ -53,9 +53,17 @@ export class DeportistaService {
       );
     }
 
+    let entrenadorId = trainer.id;
+    if (trainer.rol === 'ADMIN') {
+      const entrenadores = await this.usuarioRepo.findByRol('PERSONAL_TRAINER');
+      if (entrenadores[0]?.id) {
+        entrenadorId = entrenadores[0].id;
+      }
+    }
+
     const deportista = Deportista.crear({
       usuarioId: usuario.id!,
-      entrenadorId: trainer.id,
+      entrenadorId,
       nombre: dto.nombre,
       email: dto.email,
       objetivo: dto.objetivo,
@@ -116,6 +124,11 @@ export class DeportistaService {
     }
     deportista.desvincular();
     const guardado = await this.deportistaRepo.save(deportista);
+    const usuario = await this.usuarioRepo.findById(deportista.usuarioId);
+    if (usuario) {
+      usuario.pausar();
+      await this.usuarioRepo.save(usuario);
+    }
     return this.toSnakeCase(guardado);
   }
 
@@ -131,7 +144,32 @@ export class DeportistaService {
     }
     deportista.reactivar();
     const guardado = await this.deportistaRepo.save(deportista);
+    const usuario = await this.usuarioRepo.findById(deportista.usuarioId);
+    if (usuario) {
+      usuario.reactivar();
+      await this.usuarioRepo.save(usuario);
+    }
     return this.toSnakeCase(guardado);
+  }
+
+  async cambiarPassword(id: number, nuevaPassword: string, trainer: AuthUser) {
+    const deportista = await this.deportistaRepo.findById(id);
+    if (!deportista) {
+      throw new EntityNotFoundDomainException('El deportista no existe.');
+    }
+    if (!deportista.perteneceAEntrenador(trainer.id) && trainer.rol !== 'ADMIN') {
+      throw new ForbiddenDomainException(
+        'Un personal trainer solo puede gestionar a sus propios deportistas (R2).',
+      );
+    }
+    const usuario = await this.usuarioRepo.findById(deportista.usuarioId);
+    if (!usuario) {
+      throw new EntityNotFoundDomainException('Usuario asociado al deportista no encontrado.');
+    }
+    const hash = await bcrypt.hash(nuevaPassword, 10);
+    usuario.cambiarPassword(hash);
+    await this.usuarioRepo.save(usuario);
+    return { updated: true };
   }
 
   private validarAcceso(deportista: Deportista, actor: AuthUser): void {

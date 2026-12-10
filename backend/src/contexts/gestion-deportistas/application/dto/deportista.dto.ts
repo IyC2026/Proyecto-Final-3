@@ -1,4 +1,4 @@
-import { IsEmail, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsOptional, IsString, MinLength } from 'class-validator';
 
 export class CreateDeportistaDto {
   @IsString()
@@ -9,6 +9,7 @@ export class CreateDeportistaDto {
   email: string;
 
   @IsString()
+  @MinLength(6)
   @IsOptional()
   password?: string;
 
@@ -25,4 +26,10 @@ export class UpdateDeportistaDto {
   @IsString()
   @IsOptional()
   objetivo?: string;
+}
+
+export class UpdateDeportistaPasswordDto {
+  @IsString()
+  @MinLength(6)
+  password: string;
 }

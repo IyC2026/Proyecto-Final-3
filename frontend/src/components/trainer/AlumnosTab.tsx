@@ -19,22 +19,46 @@ export function AlumnosTab({
 }: Props) {
   const [nombre, setNombre] = useState('');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [objetivo, setObjetivo] = useState('');
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editNombre, setEditNombre] = useState('');
   const [editObjetivo, setEditObjetivo] = useState('');
+  const [passwordId, setPasswordId] = useState<number | null>(null);
+  const [newPassword, setNewPassword] = useState('');
 
   async function handleCreate(e: FormEvent) {
     e.preventDefault();
     try {
-      await alumnoService.crear(nombre, email, objetivo);
+      await alumnoService.crear(
+        nombre,
+        email,
+        objetivo,
+        password.trim() ? password.trim() : undefined,
+      );
       setNombre('');
       setEmail('');
+      setPassword('');
       setObjetivo('');
       await onReload();
       notify('Deportista registrado y asociado correctamente (R1).');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Error al registrar deportista.', true);
+    }
+  }
+
+  async function handleCambiarPassword(id: number) {
+    if (newPassword.trim().length < 6) {
+      notify('La contraseña debe tener al menos 6 caracteres.', true);
+      return;
+    }
+    try {
+      await alumnoService.cambiarPassword(id, newPassword.trim());
+      setPasswordId(null);
+      setNewPassword('');
+      notify('Contraseña del deportista actualizada.');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Error al cambiar contraseña.', true);
     }
   }
 
@@ -58,6 +82,14 @@ export function AlumnosTab({
           <input value={nombre} onChange={(e) => setNombre(e.target.value)} required />
           <label>Email</label>
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <label>Contraseña inicial (opcional, por defecto 123456)</label>
+          <input
+            type="text"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            minLength={6}
+            placeholder="Dejá vacío para usar 123456"
+          />
           <label>Objetivo</label>
           <input
             value={objetivo}
@@ -151,10 +183,48 @@ export function AlumnosTab({
                             setEditingId(a.id);
                             setEditNombre(a.nombre);
                             setEditObjetivo(a.objetivo);
+                            setPasswordId(null);
                           }}
                         >
                           Editar
                         </button>
+                        {passwordId === a.id ? (
+                          <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                            <input
+                              type="text"
+                              value={newPassword}
+                              onChange={(e) => setNewPassword(e.target.value)}
+                              placeholder="Nueva clave (mín. 6)"
+                              minLength={6}
+                              style={{ marginBottom: 0, width: 150 }}
+                            />
+                            <button type="button" onClick={() => handleCambiarPassword(a.id)}>
+                              Guardar
+                            </button>
+                            <button
+                              type="button"
+                              className="secondary"
+                              onClick={() => {
+                                setPasswordId(null);
+                                setNewPassword('');
+                              }}
+                            >
+                              Cancelar
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            className="secondary"
+                            onClick={() => {
+                              setPasswordId(a.id);
+                              setNewPassword('');
+                              setEditingId(null);
+                            }}
+                          >
+                            Contraseña
+                          </button>
+                        )}
                         {a.activo ? (
                           <button
                             type="button"
@@ -163,13 +233,13 @@ export function AlumnosTab({
                               try {
                                 await alumnoService.desvincular(a.id);
                                 await onReload();
-                                notify('Deportista desvinculado (su historial se conserva — R16).');
+                                notify('Deportista pausado/desvinculado (su historial se conserva — R16).');
                               } catch (err) {
                                 notify(err instanceof Error ? err.message : 'Error', true);
                               }
                             }}
                           >
-                            Desvincular
+                            Pausar / Desvincular
                           </button>
                         ) : (
                           <button
@@ -184,7 +254,7 @@ export function AlumnosTab({
                               }
                             }}
                           >
-                            Reactivar
+                            Reactivar acceso
                           </button>
                         )}
                       </>

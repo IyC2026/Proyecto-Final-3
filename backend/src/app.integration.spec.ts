@@ -6,6 +6,7 @@ import { configureApp } from './app.setup';
 describe('Integración E2E — Contratos API y Reglas R1–R19', () => {
   let app: INestApplication;
   let baseUrl: string;
+  let adminToken: string;
   let trainer1Token: string;
   let trainer2Token: string;
   let dep1Token: string;
@@ -42,13 +43,19 @@ describe('Integración E2E — Contratos API y Reglas R1–R19', () => {
     const address = app.getHttpServer().address();
     baseUrl = `http://127.0.0.1:${address.port}/api`;
 
+    const loginAdmin = await api('POST', '/auth/login', undefined, {
+      email: 'admin@gym.com',
+      password: '123456',
+    });
+    adminToken = loginAdmin.data.access_token;
+
     const loginT1 = await api('POST', '/auth/login', undefined, {
       email: 'trainer@gym.com',
       password: '123456',
     });
     trainer1Token = loginT1.data.access_token;
 
-    await api('POST', '/auth/register', undefined, {
+    await api('POST', '/auth/register', adminToken, {
       nombre: 'Prof. Otro Trainer',
       email: 'trainer2@gym.com',
       password: '123456',
@@ -73,9 +80,64 @@ describe('Integración E2E — Contratos API y Reglas R1–R19', () => {
     }
   });
 
-  it('R15: rechaza requests sin token con 401', async () => {
+  it('R15: rechaza requests sin token con 401 y bloquea registro público', async () => {
     const res = await api('GET', '/deportistas');
     expect(res.status).toBe(401);
+
+    const regPublico = await api('POST', '/auth/register', undefined, {
+      nombre: 'Intruso',
+      email: 'intruso@gym.com',
+      password: '123456',
+      rol: 'DEPORTISTA',
+    });
+    expect(regPublico.status).toBe(401);
+
+    const regTrainer = await api('POST', '/auth/register', trainer1Token, {
+      nombre: 'Otro',
+      email: 'otro@gym.com',
+      password: '123456',
+      rol: 'DEPORTISTA',
+    });
+    expect(regTrainer.status).toBe(403);
+  });
+
+  it('Admin gestiona al entrenador: pausar por falta de pago bloquea al entrenador y sus deportistas, y reactivar restaura acceso', async () => {
+    const entrenadores = await api('GET', '/auth/entrenadores', adminToken);
+    expect(entrenadores.status).toBe(200);
+    const trainerPrincipal = entrenadores.data.find((u: any) => u.email === 'trainer@gym.com');
+    expect(trainerPrincipal).toBeDefined();
+
+    const pausa = await api('PATCH', `/auth/usuarios/${trainerPrincipal.id}/pausar`, adminToken);
+    expect(pausa.status).toBe(200);
+    expect(pausa.data.activo).toBe(false);
+
+    const loginTrainerPausado = await api('POST', '/auth/login', undefined, {
+      email: 'trainer@gym.com',
+      password: '123456',
+    });
+    expect(loginTrainerPausado.status).toBe(401);
+
+    const loginDepPausado = await api('POST', '/auth/login', undefined, {
+      email: 'deportista@gym.com',
+      password: '123456',
+    });
+    expect(loginDepPausado.status).toBe(401);
+
+    const reactivar = await api('PATCH', `/auth/usuarios/${trainerPrincipal.id}/reactivar`, adminToken);
+    expect(reactivar.status).toBe(200);
+    expect(reactivar.data.activo).toBe(true);
+
+    const loginTrainerOk = await api('POST', '/auth/login', undefined, {
+      email: 'trainer@gym.com',
+      password: '123456',
+    });
+    expect(loginTrainerOk.status).toBe(200);
+
+    const loginDepOk = await api('POST', '/auth/login', undefined, {
+      email: 'deportista@gym.com',
+      password: '123456',
+    });
+    expect(loginDepOk.status).toBe(200);
   });
 
   it('R1, R2, R3: aísla acceso entre entrenadores y entre deportistas (403)', async () => {

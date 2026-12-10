@@ -6,6 +6,10 @@ import {
 } from '../../../../shared/domain/exceptions/domain.exception';
 import { AuthUser } from '../../../../shared/infrastructure/auth/current-user.decorator';
 import {
+  IUsuarioRepository,
+  USUARIO_REPOSITORY,
+} from '../../../acceso-usuarios/domain/usuario.domain';
+import {
   DEPORTISTA_REPOSITORY,
   IDeportistaRepository,
 } from '../../../gestion-deportistas/domain/deportista.domain';
@@ -29,22 +33,33 @@ export class HorarioService {
     private readonly reservaRepo: IReservaTurnoRepository,
     @Inject(DEPORTISTA_REPOSITORY)
     private readonly deportistaRepo: IDeportistaRepository,
+    @Inject(USUARIO_REPOSITORY)
+    private readonly usuarioRepo: IUsuarioRepository,
   ) {}
 
-  async listarDisponibilidad(user: AuthUser) {
-    let entrenadorId = user.id;
+  private async resolverEntrenadorId(user: AuthUser): Promise<number | null> {
     if (user.rol === 'DEPORTISTA') {
       const perfil = await this.deportistaRepo.findByUsuarioId(user.id);
-      if (!perfil) return [];
-      entrenadorId = perfil.entrenadorId;
+      return perfil ? perfil.entrenadorId : null;
     }
+    if (user.rol === 'ADMIN') {
+      const entrenadores = await this.usuarioRepo.findByRol('PERSONAL_TRAINER');
+      return entrenadores[0]?.id ?? user.id;
+    }
+    return user.id;
+  }
+
+  async listarDisponibilidad(user: AuthUser) {
+    const entrenadorId = await this.resolverEntrenadorId(user);
+    if (!entrenadorId) return [];
     const lista = await this.horarioRepo.findByEntrenadorId(entrenadorId);
     return lista.map((h) => this.toSnakeCase(h));
   }
 
   async crear(dto: CreateHorarioDto, trainer: AuthUser) {
+    const entrenadorId = (await this.resolverEntrenadorId(trainer)) ?? trainer.id;
     const horario = HorarioTrabajo.crear({
-      entrenadorId: trainer.id,
+      entrenadorId,
       diaSemana: dto.dia_semana,
       horaInicio: dto.hora_inicio,
       horaFin: dto.hora_fin,
@@ -68,12 +83,8 @@ export class HorarioService {
   }
 
   async listarReservas(user: AuthUser) {
-    let entrenadorId = user.id;
-    if (user.rol === 'DEPORTISTA') {
-      const perfil = await this.deportistaRepo.findByUsuarioId(user.id);
-      if (!perfil) return [];
-      entrenadorId = perfil.entrenadorId;
-    }
+    const entrenadorId = await this.resolverEntrenadorId(user);
+    if (!entrenadorId) return [];
     const horarios = await this.horarioRepo.findByEntrenadorId(entrenadorId);
     const horarioIds = horarios.map((h) => h.id!).filter(Boolean);
     const lunesActual = obtenerLunesDeSemana(new Date());

@@ -12,7 +12,11 @@ import {
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthUser, CurrentUser } from '../../../../shared/infrastructure/auth/current-user.decorator';
 import { Roles } from '../../../../shared/infrastructure/auth/roles.decorator';
-import { CreateDeportistaDto, UpdateDeportistaDto } from '../../application/dto/deportista.dto';
+import {
+  CreateDeportistaDto,
+  UpdateDeportistaDto,
+  UpdateDeportistaPasswordDto,
+} from '../../application/dto/deportista.dto';
 import { DeportistaService } from '../../application/services/deportista.service';
 
 @ApiTags('Gestión de Deportistas')
@@ -67,5 +71,15 @@ export class DeportistasController {
   @Patch(':id/reactivar')
   reactivar(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser) {
     return this.deportistaService.reactivar(id, user);
+  }
+
+  @Roles('PERSONAL_TRAINER', 'ADMIN')
+  @Patch(':id/password')
+  cambiarPassword(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateDeportistaPasswordDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.deportistaService.cambiarPassword(id, dto.password, user);
   }
 }
