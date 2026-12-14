@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { GestionAlumnosModule } from '../../gestion-alumnos/infrastructure/gestion-alumnos.module';
+import { AccesoUsuariosModule } from '../../acceso-usuarios/infrastructure/acceso-usuarios.module';
+import { GestionDeportistasModule } from '../../gestion-deportistas/infrastructure/gestion-deportistas.module';
 import { HorarioService } from '../application/services/horario.service';
 import { HORARIO_REPOSITORY, RESERVA_TURNO_REPOSITORY } from '../domain/horario.domain';
 import { HorariosController } from './controllers/horarios.controller';
@@ -11,7 +12,11 @@ import {
 } from './persistence/horario.typeorm-repository';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([HorarioOrmEntity, ReservaTurnoOrmEntity]), GestionAlumnosModule],
+  imports: [
+    TypeOrmModule.forFeature([HorarioOrmEntity, ReservaTurnoOrmEntity]),
+    AccesoUsuariosModule,
+    GestionDeportistasModule,
+  ],
   controllers: [HorariosController],
   providers: [
     HorarioService,

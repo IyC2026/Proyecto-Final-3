@@ -24,29 +24,33 @@ const fromApi = (d: DeportistaApi): Deportista => ({
 export const alumnoService = {
   async listar(incluirInactivos = false): Promise<Deportista[]> {
     const qs = incluirInactivos ? '?incluir_inactivos=true' : '';
-    const rows = await httpClient.get<DeportistaApi[]>(`/alumnos${qs}`);
+    const rows = await httpClient.get<DeportistaApi[]>(`/deportistas${qs}`);
     return rows.map(fromApi);
   },
 
   async miPerfil(): Promise<Deportista> {
-    return fromApi(await httpClient.get<DeportistaApi>('/alumnos/mi-perfil'));
+    return fromApi(await httpClient.get<DeportistaApi>('/deportistas/mi-perfil'));
   },
 
   async crear(nombre: string, email: string, objetivo: string, password?: string): Promise<Deportista> {
     const payload: Record<string, string> = { nombre, email, objetivo };
     if (password) payload.password = password;
-    return fromApi(await httpClient.post<DeportistaApi>('/alumnos', payload));
+    return fromApi(await httpClient.post<DeportistaApi>('/deportistas', payload));
   },
 
   async actualizar(id: number, nombre: string, objetivo: string): Promise<Deportista> {
-    return fromApi(await httpClient.put<DeportistaApi>(`/alumnos/${id}`, { nombre, objetivo }));
+    return fromApi(await httpClient.put<DeportistaApi>(`/deportistas/${id}`, { nombre, objetivo }));
   },
 
   async desvincular(id: number): Promise<Deportista> {
-    return fromApi(await httpClient.patch<DeportistaApi>(`/alumnos/${id}/desvincular`));
+    return fromApi(await httpClient.patch<DeportistaApi>(`/deportistas/${id}/desvincular`));
   },
 
   async reactivar(id: number): Promise<Deportista> {
-    return fromApi(await httpClient.patch<DeportistaApi>(`/alumnos/${id}/reactivar`));
+    return fromApi(await httpClient.patch<DeportistaApi>(`/deportistas/${id}/reactivar`));
+  },
+
+  async cambiarPassword(id: number, password: string): Promise<void> {
+    await httpClient.patch(`/deportistas/${id}/password`, { password });
   },
 };

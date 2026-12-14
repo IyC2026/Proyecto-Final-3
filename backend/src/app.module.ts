@@ -7,7 +7,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { AccesoUsuariosModule } from './contexts/acceso-usuarios/infrastructure/acceso-usuarios.module';
 import { CatalogoEjerciciosModule } from './contexts/catalogo-ejercicios/infrastructure/catalogo-ejercicios.module';
-import { GestionAlumnosModule } from './contexts/gestion-alumnos/infrastructure/gestion-alumnos.module';
+import { GestionDeportistasModule } from './contexts/gestion-deportistas/infrastructure/gestion-deportistas.module';
 import { GestionHorariosModule } from './contexts/gestion-horarios/infrastructure/gestion-horarios.module';
 import { PlanificacionRutinasModule } from './contexts/planificacion-rutinas/infrastructure/planificacion-rutinas.module';
 import { SeguimientoEntrenamientoModule } from './contexts/seguimiento-entrenamiento/infrastructure/seguimiento-entrenamiento.module';
@@ -57,7 +57,7 @@ function buildDatabaseConfig() {
       useFactory: () => buildDatabaseConfig(),
     }),
     AccesoUsuariosModule,
-    GestionAlumnosModule,
+    GestionDeportistasModule,
     CatalogoEjerciciosModule,
     PlanificacionRutinasModule,
     SeguimientoEntrenamientoModule,

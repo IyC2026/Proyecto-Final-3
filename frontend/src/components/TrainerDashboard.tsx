@@ -4,8 +4,10 @@ import {
   Deportista,
   Ejercicio,
   HorarioTrabajo,
+  RolUsuario,
   Rutina,
 } from '../types/domain';
+import { AdminEntrenadorTab } from './trainer/AdminEntrenadorTab';
 import { AlumnosTab } from './trainer/AlumnosTab';
 import { EjerciciosTab } from './trainer/EjerciciosTab';
 import { HorariosTab } from './trainer/HorariosTab';
@@ -13,7 +15,14 @@ import { RutinasTab } from './trainer/RutinasTab';
 import { SeguimientoTab } from './trainer/SeguimientoTab';
 import { SesionTab } from './trainer/SesionTab';
 
-type TrainerTab = 'alumnos' | 'ejercicios' | 'rutinas' | 'sesion' | 'seguimiento' | 'horarios';
+type TrainerTab =
+  | 'alumnos'
+  | 'ejercicios'
+  | 'rutinas'
+  | 'sesion'
+  | 'seguimiento'
+  | 'horarios'
+  | 'admin-entrenador';
 
 const TAB_LABELS: Record<TrainerTab, string> = {
   alumnos: 'Deportistas',
@@ -22,9 +31,11 @@ const TAB_LABELS: Record<TrainerTab, string> = {
   sesion: 'Registrar Sesión',
   seguimiento: 'Historial y Evolución',
   horarios: 'Horarios',
+  'admin-entrenador': 'Cuenta del Entrenador',
 };
 
 interface Props {
+  userRol: RolUsuario;
   alumnos: Deportista[];
   todosAlumnos: Deportista[];
   ejercicios: Ejercicio[];
@@ -38,6 +49,7 @@ interface Props {
 }
 
 export function TrainerDashboard({
+  userRol,
   alumnos,
   todosAlumnos,
   ejercicios,
@@ -50,11 +62,14 @@ export function TrainerDashboard({
   notify,
 }: Props) {
   const [tab, setTab] = useState<TrainerTab>('alumnos');
+  const visibleTabs = (Object.keys(TAB_LABELS) as TrainerTab[]).filter(
+    (t) => t !== 'admin-entrenador' || userRol === 'ADMIN',
+  );
 
   return (
     <>
       <div className="tabs">
-        {(Object.keys(TAB_LABELS) as TrainerTab[]).map((t) => (
+        {visibleTabs.map((t) => (
           <button
             key={t}
             type="button"
@@ -112,6 +127,10 @@ export function TrainerDashboard({
 
       {tab === 'horarios' && (
         <HorariosTab horarios={horarios} onReload={onReload} notify={notify} />
+      )}
+
+      {tab === 'admin-entrenador' && userRol === 'ADMIN' && (
+        <AdminEntrenadorTab onReload={onReload} notify={notify} />
       )}
     </>
   );

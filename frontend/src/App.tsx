@@ -177,6 +177,7 @@ export function App() {
           />
         ) : (
           <TrainerDashboard
+            userRol={user.rol}
             alumnos={alumnos}
             todosAlumnos={todosAlumnos}
             ejercicios={ejercicios}

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { IUsuarioRepository, Usuario } from '../../domain/usuario.domain';
+import { IUsuarioRepository, RolUsuario, Usuario } from '../../domain/usuario.domain';
 import { UsuarioOrmEntity } from './usuario.orm-entity';
 
 @Injectable()
@@ -19,6 +19,11 @@ export class UsuarioTypeOrmRepository implements IUsuarioRepository {
   async findById(id: number): Promise<Usuario | null> {
     const found = await this.repo.findOne({ where: { id } });
     return found ? found.toDomain() : null;
+  }
+
+  async findByRol(rol: RolUsuario): Promise<Usuario[]> {
+    const rows = await this.repo.find({ where: { rol }, order: { id: 'ASC' } });
+    return rows.map((r) => r.toDomain());
   }
 
   async save(usuario: Usuario): Promise<Usuario> {
