@@ -29,7 +29,7 @@ export class EntrenamientoOrmEntity {
   @Column({ type: 'varchar', length: 20, default: 'REALIZADO' })
   estado: EstadoEntrenamiento;
 
-  @Column({ type: 'text', default: '' })
+  @Column({ type: 'text' })
   observaciones: string;
 
   @OneToMany(() => RegistroEjercicioOrmEntity, (r) => r.entrenamiento, {

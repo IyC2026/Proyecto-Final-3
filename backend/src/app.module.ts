@@ -27,6 +27,9 @@ function buildDatabaseConfig() {
       database: process.env.DB_DATABASE || 'entrenamiento_mvp',
       autoLoadEntities: true,
       synchronize: true,
+      extra: {
+        allowPublicKeyRetrieval: true,
+      },
     };
   }
 
