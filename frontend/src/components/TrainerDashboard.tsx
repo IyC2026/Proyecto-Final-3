@@ -130,7 +130,7 @@ export function TrainerDashboard({
       )}
 
       {tab === 'admin-entrenador' && userRol === 'ADMIN' && (
-        <AdminEntrenadorTab notify={notify} />
+        <AdminEntrenadorTab onReload={onReload} notify={notify} />
       )}
     </>
   );
