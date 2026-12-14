@@ -12,6 +12,7 @@ import {
   DEPORTISTA_REPOSITORY,
   IDeportistaRepository,
 } from '../../domain/deportista.domain';
+import { DeportistaAccesoValidator } from '../../domain/validators/deportista-acceso.validator';
 import { DeportistaMapper } from '../mappers/deportista.mapper';
 
 @Injectable()
@@ -28,11 +29,7 @@ export class ReactivarDeportistaUseCase {
     if (!deportista) {
       throw new EntityNotFoundDomainException('El deportista no existe.');
     }
-    if (!deportista.perteneceAEntrenador(trainer.id) && trainer.rol !== 'ADMIN') {
-      throw new ForbiddenDomainException(
-        'Un personal trainer solo puede reactivar a sus propios deportistas (R2).',
-      );
-    }
+    DeportistaAccesoValidator.validarAccesoEscritura(deportista, trainer);
     deportista.reactivar();
     const guardado = await this.deportistaRepo.save(deportista);
     const usuario = await this.usuarioRepo.findById(deportista.usuarioId);

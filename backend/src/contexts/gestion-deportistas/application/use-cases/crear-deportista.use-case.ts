@@ -14,6 +14,7 @@ import {
 import { DeportistaValidator } from '../../infrastructure/validators/deportista.validator';
 import { CreateDeportistaDto } from '../dto/deportista.dto';
 import { DeportistaMapper } from '../mappers/deportista.mapper';
+import { EntrenadorResolverHelper } from '../../../../shared/infrastructure/helpers/entrenador-resolver.helper';
 
 @Injectable()
 export class CrearDeportistaUseCase {
@@ -39,13 +40,7 @@ export class CrearDeportistaUseCase {
       );
     }
 
-    let entrenadorId = trainer.id;
-    if (trainer.rol === 'ADMIN') {
-      const entrenadores = await this.usuarioRepo.findByRol('PERSONAL_TRAINER');
-      if (entrenadores[0]?.id) {
-        entrenadorId = entrenadores[0].id;
-      }
-    }
+    let entrenadorId = await EntrenadorResolverHelper.resolverEntrenadorId(trainer, this.usuarioRepo);
 
     const deportista = Deportista.crear({
       usuarioId: usuario.id!,

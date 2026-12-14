@@ -10,6 +10,7 @@ import {
   IDeportistaRepository,
 } from '../../domain/deportista.domain';
 import { DeportistaMapper } from '../mappers/deportista.mapper';
+import { DeportistaAccesoValidator } from '../../domain/validators/deportista-acceso.validator';
 
 @Injectable()
 export class DeportistaQueryService {
@@ -39,16 +40,7 @@ export class DeportistaQueryService {
     if (!deportista) {
       throw new EntityNotFoundDomainException('El deportista no existe.');
     }
-    this.validarAcceso(deportista, actor);
+    DeportistaAccesoValidator.validarAccesoLectura(deportista, actor);
     return DeportistaMapper.toDto(deportista);
-  }
-
-  private validarAcceso(deportista: Deportista, actor: AuthUser): void {
-    if (actor.rol === 'ADMIN') return;
-    if (actor.rol === 'PERSONAL_TRAINER' && deportista.perteneceAEntrenador(actor.id)) return;
-    if (actor.rol === 'DEPORTISTA' && deportista.usuarioId === actor.id) return;
-    throw new ForbiddenDomainException(
-      'No tiene permisos para acceder a este deportista (R2, R3).',
-    );
   }
 }

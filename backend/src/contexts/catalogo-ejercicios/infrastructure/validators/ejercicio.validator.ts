@@ -26,4 +26,8 @@ export class EjercicioValidator {
     }
     return categoria;
   }
+
+  async buscarCategoriaPorNombre(nombre: string): Promise<CategoriaEjercicio | null> {
+    return this.categoriaRepo.findByNombre(nombre.trim());
+  }
 }

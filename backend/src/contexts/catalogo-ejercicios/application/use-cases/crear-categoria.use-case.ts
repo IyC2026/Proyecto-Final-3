@@ -5,6 +5,7 @@ import {
   CategoriaEjercicio,
   ICategoriaEjercicioRepository,
 } from '../../domain/ejercicio.domain';
+import { EjercicioValidator } from '../../infrastructure/validators/ejercicio.validator';
 import { CreateCategoriaEjercicioDto } from '../dto/ejercicio.dto';
 import { EjercicioMapper } from '../mappers/ejercicio.mapper';
 
@@ -13,11 +14,12 @@ export class CrearCategoriaUseCase {
   constructor(
     @Inject(CATEGORIA_EJERCICIO_REPOSITORY)
     private readonly categoriaRepo: ICategoriaEjercicioRepository,
+    private readonly validator: EjercicioValidator,
   ) {}
 
   async execute(dto: CreateCategoriaEjercicioDto) {
     const nueva = CategoriaEjercicio.crear({ nombre: dto.nombre });
-    const existente = await this.categoriaRepo.findByNombre(nueva.nombre);
+    const existente = await this.validator.buscarCategoriaPorNombre(nueva.nombre);
     if (existente) {
       if (existente.activo) {
         throw new ConflictDomainException(`Ya existe la categoría "${existente.nombre}".`);
