@@ -1,6 +1,6 @@
 import { BusinessRuleViolationException } from '../../../shared/domain/exceptions/domain.exception';
+import { RolUsuario } from '../../../shared/domain/rol-usuario';
 
-export type RolUsuario = 'PERSONAL_TRAINER' | 'DEPORTISTA' | 'ADMIN';
 const ROLES_VALIDOS: readonly RolUsuario[] = ['PERSONAL_TRAINER', 'DEPORTISTA', 'ADMIN'];
 
 export class Usuario {

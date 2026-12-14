@@ -37,7 +37,7 @@ export class EjercicioOrmEntity {
   @Column({ type: 'varchar', length: 120 })
   nombre: string;
 
-  @Column({ type: 'text', default: '' })
+  @Column({ type: 'text' })
   descripcion: string;
 
   @Column({ name: 'grupo_muscular', type: 'varchar', length: 80 })

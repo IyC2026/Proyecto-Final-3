@@ -17,13 +17,25 @@ import {
   UpdateDeportistaDto,
   UpdateDeportistaPasswordDto,
 } from '../../application/dto/deportista.dto';
-import { DeportistaService } from '../../application/services/deportista.service';
+import { DeportistaQueryService } from '../../application/queries/deportista-query.service';
+import { ActualizarDeportistaUseCase } from '../../application/use-cases/actualizar-deportista.use-case';
+import { CambiarPasswordDeportistaUseCase } from '../../application/use-cases/cambiar-password-deportista.use-case';
+import { CrearDeportistaUseCase } from '../../application/use-cases/crear-deportista.use-case';
+import { DesvincularDeportistaUseCase } from '../../application/use-cases/desvincular-deportista.use-case';
+import { ReactivarDeportistaUseCase } from '../../application/use-cases/reactivar-deportista.use-case';
 
 @ApiTags('Gestión de Deportistas')
 @ApiBearerAuth()
 @Controller('deportistas')
 export class DeportistasController {
-  constructor(private readonly deportistaService: DeportistaService) {}
+  constructor(
+    private readonly queryService: DeportistaQueryService,
+    private readonly crearUseCase: CrearDeportistaUseCase,
+    private readonly actualizarUseCase: ActualizarDeportistaUseCase,
+    private readonly desvincularUseCase: DesvincularDeportistaUseCase,
+    private readonly reactivarUseCase: ReactivarDeportistaUseCase,
+    private readonly cambiarPasswordUseCase: CambiarPasswordDeportistaUseCase,
+  ) {}
 
   @Roles('PERSONAL_TRAINER', 'ADMIN')
   @Get()
@@ -31,24 +43,24 @@ export class DeportistasController {
     @CurrentUser() user: AuthUser,
     @Query('incluir_inactivos') incluirInactivos?: string,
   ) {
-    return this.deportistaService.listarPorEntrenador(user, incluirInactivos === 'true');
+    return this.queryService.listarPorEntrenador(user, incluirInactivos === 'true');
   }
 
   @Roles('DEPORTISTA')
   @Get('mi-perfil')
   miPerfil(@CurrentUser() user: AuthUser) {
-    return this.deportistaService.obtenerMiPerfil(user);
+    return this.queryService.obtenerMiPerfil(user);
   }
 
   @Get(':id')
   obtener(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser) {
-    return this.deportistaService.obtenerPorId(id, user);
+    return this.queryService.obtenerPorId(id, user);
   }
 
   @Roles('PERSONAL_TRAINER', 'ADMIN')
   @Post()
   crear(@Body() dto: CreateDeportistaDto, @CurrentUser() user: AuthUser) {
-    return this.deportistaService.crear(dto, user);
+    return this.crearUseCase.execute(dto, user);
   }
 
   @Roles('PERSONAL_TRAINER', 'ADMIN')
@@ -58,19 +70,19 @@ export class DeportistasController {
     @Body() dto: UpdateDeportistaDto,
     @CurrentUser() user: AuthUser,
   ) {
-    return this.deportistaService.actualizar(id, dto, user);
+    return this.actualizarUseCase.execute(id, dto, user);
   }
 
   @Roles('PERSONAL_TRAINER', 'ADMIN')
   @Patch(':id/desvincular')
   desvincular(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser) {
-    return this.deportistaService.desvincular(id, user);
+    return this.desvincularUseCase.execute(id, user);
   }
 
   @Roles('PERSONAL_TRAINER', 'ADMIN')
   @Patch(':id/reactivar')
   reactivar(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: AuthUser) {
-    return this.deportistaService.reactivar(id, user);
+    return this.reactivarUseCase.execute(id, user);
   }
 
   @Roles('PERSONAL_TRAINER', 'ADMIN')
@@ -80,6 +92,6 @@ export class DeportistasController {
     @Body() dto: UpdateDeportistaPasswordDto,
     @CurrentUser() user: AuthUser,
   ) {
-    return this.deportistaService.cambiarPassword(id, dto.password, user);
+    return this.cambiarPasswordUseCase.execute(id, dto.password, user);
   }
 }

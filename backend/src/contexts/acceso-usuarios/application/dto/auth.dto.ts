@@ -1,6 +1,6 @@
 import { IsEmail, IsIn, IsNotEmpty, IsOptional, IsString, MinLength } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { RolUsuario } from '../../domain/usuario.domain';
+import { RolUsuario } from '../../../../shared/domain/rol-usuario';
 
 export class LoginDto {
   @ApiProperty({ example: 'trainer@gym.com' })

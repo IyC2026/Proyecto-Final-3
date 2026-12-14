@@ -1,5 +1,6 @@
 import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
-import { RolUsuario, Usuario } from '../../domain/usuario.domain';
+import { RolUsuario } from '../../../../shared/domain/rol-usuario';
+import { Usuario } from '../../domain/usuario.domain';
 
 @Entity('usuarios')
 export class UsuarioOrmEntity {

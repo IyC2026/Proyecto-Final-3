@@ -14,7 +14,7 @@ export class RutinaOrmEntity {
   @Column({ type: 'varchar', length: 140 })
   nombre: string;
 
-  @Column({ type: 'text', default: '' })
+  @Column({ type: 'text' })
   descripcion: string;
 
   @Column({ name: 'entrenador_id', type: 'int' })
@@ -139,7 +139,7 @@ export class AdaptacionOrmEntity {
   @Column({ name: 'entrenador_id', type: 'int' })
   entrenadorId: number;
 
-  @Column({ type: 'text', default: '' })
+  @Column({ type: 'text' })
   notas: string;
 
   @Column({ type: 'boolean', default: true })
