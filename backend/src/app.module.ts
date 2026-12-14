@@ -15,7 +15,7 @@ import { SeedService } from './seed/seed.service';
 import { JwtAuthGuard } from './shared/infrastructure/auth/jwt-auth.guard';
 import { RolesGuard } from './shared/infrastructure/auth/roles.guard';
 
-function buildDatabaseConfig() {
+export function buildDatabaseConfig() {
   const dbType = process.env.DB_TYPE || 'sqlite';
   if (dbType === 'mysql') {
     return {
