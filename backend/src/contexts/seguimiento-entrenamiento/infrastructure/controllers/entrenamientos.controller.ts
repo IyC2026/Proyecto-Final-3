@@ -16,18 +16,28 @@ import {
   IniciarEntrenamientoDto,
   RegistrarEntrenamientoDto,
 } from '../../application/dto/entrenamiento.dto';
-import { EntrenamientoService } from '../../application/services/entrenamiento.service';
+import { EntrenamientoQueryService } from '../../application/queries/entrenamiento-query.service';
+import { ActualizarEntrenamientoUseCase } from '../../application/use-cases/actualizar-entrenamiento.use-case';
+import { FinalizarEntrenamientoUseCase } from '../../application/use-cases/finalizar-entrenamiento.use-case';
+import { IniciarEntrenamientoUseCase } from '../../application/use-cases/iniciar-entrenamiento.use-case';
+import { RegistrarEntrenamientoUseCase } from '../../application/use-cases/registrar-entrenamiento.use-case';
 
 @ApiTags('Seguimiento del Entrenamiento (Core)')
 @ApiBearerAuth()
 @Controller('entrenamientos')
 export class EntrenamientosController {
-  constructor(private readonly entrenamientoService: EntrenamientoService) {}
+  constructor(
+    private readonly queryService: EntrenamientoQueryService,
+    private readonly iniciarUseCase: IniciarEntrenamientoUseCase,
+    private readonly finalizarUseCase: FinalizarEntrenamientoUseCase,
+    private readonly registrarUseCase: RegistrarEntrenamientoUseCase,
+    private readonly actualizarUseCase: ActualizarEntrenamientoUseCase,
+  ) {}
 
   @Roles('PERSONAL_TRAINER', 'ADMIN')
   @Post('iniciar')
   iniciar(@Body() dto: IniciarEntrenamientoDto, @CurrentUser() user: AuthUser) {
-    return this.entrenamientoService.iniciar(dto, user);
+    return this.iniciarUseCase.execute(dto, user);
   }
 
   @Roles('PERSONAL_TRAINER', 'ADMIN')
@@ -37,13 +47,13 @@ export class EntrenamientosController {
     @Body() dto: ActualizarEntrenamientoDto,
     @CurrentUser() user: AuthUser,
   ) {
-    return this.entrenamientoService.finalizar(id, dto, user);
+    return this.finalizarUseCase.execute(id, dto, user);
   }
 
   @Roles('PERSONAL_TRAINER', 'ADMIN')
   @Post()
   registrar(@Body() dto: RegistrarEntrenamientoDto, @CurrentUser() user: AuthUser) {
-    return this.entrenamientoService.registrar(dto, user);
+    return this.registrarUseCase.execute(dto, user);
   }
 
   @Roles('PERSONAL_TRAINER', 'ADMIN')
@@ -53,7 +63,7 @@ export class EntrenamientosController {
     @Body() dto: ActualizarEntrenamientoDto,
     @CurrentUser() user: AuthUser,
   ) {
-    return this.entrenamientoService.actualizar(id, dto, user);
+    return this.actualizarUseCase.execute(id, dto, user);
   }
 
   @Roles('PERSONAL_TRAINER', 'ADMIN')
@@ -62,7 +72,7 @@ export class EntrenamientosController {
     @Param('deportistaId', ParseIntPipe) deportistaId: number,
     @CurrentUser() user: AuthUser,
   ) {
-    return this.entrenamientoService.listarEnProgreso(deportistaId, user);
+    return this.queryService.listarEnProgreso(deportistaId, user);
   }
 
   @Get('deportista/:deportistaId/historial')
@@ -70,7 +80,7 @@ export class EntrenamientosController {
     @Param('deportistaId', ParseIntPipe) deportistaId: number,
     @CurrentUser() user: AuthUser,
   ) {
-    return this.entrenamientoService.consultarHistorial(deportistaId, user);
+    return this.queryService.consultarHistorial(deportistaId, user);
   }
 
   @Get('deportista/:deportistaId/evolucion')
@@ -80,6 +90,6 @@ export class EntrenamientosController {
     @Query('ejercicio_id') ejercicioId?: string,
   ) {
     const parsedEjercicioId = ejercicioId !== undefined && ejercicioId !== '' ? Number(ejercicioId) : undefined;
-    return this.entrenamientoService.consultarEvolucion(deportistaId, user, parsedEjercicioId);
+    return this.queryService.consultarEvolucion(deportistaId, user, parsedEjercicioId);
   }
 }
