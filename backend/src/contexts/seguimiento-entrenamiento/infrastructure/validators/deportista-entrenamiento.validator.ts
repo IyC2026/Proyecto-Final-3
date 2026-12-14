@@ -9,7 +9,7 @@ import {
   Deportista,
   IDeportistaRepository,
 } from '../../../gestion-deportistas/domain/deportista.domain';
-import { EntrenamientoActor } from '../../application/actor';
+import { ActorContext } from '../../../../shared/application/actor-context';
 
 @Injectable()
 export class DeportistaEntrenamientoValidator {
@@ -20,7 +20,7 @@ export class DeportistaEntrenamientoValidator {
 
   async validarActivoParaEntrenamiento(
     deportistaId: number,
-    actor: EntrenamientoActor,
+    actor: ActorContext,
   ): Promise<Deportista> {
     const deportista = await this.deportistaRepo.findById(deportistaId);
     if (!deportista) {

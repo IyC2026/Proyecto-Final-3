@@ -1,11 +1,9 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
-import { RolUsuario } from '../../../contexts/acceso-usuarios/domain/usuario.domain';
+import { ActorContext } from '../../application/actor-context';
 
-export interface AuthUser {
-  id: number;
+export interface AuthUser extends ActorContext {
   email: string;
   nombre: string;
-  rol: RolUsuario;
 }
 
 export const CurrentUser = createParamDecorator(

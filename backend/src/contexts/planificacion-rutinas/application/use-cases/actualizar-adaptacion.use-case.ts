@@ -4,7 +4,7 @@ import {
   ForbiddenDomainException,
 } from '../../../../shared/domain/exceptions/domain.exception';
 import { IRutinaRepository, RUTINA_REPOSITORY } from '../../domain/rutina.domain';
-import { RutinaActor } from '../actor';
+import { ActorContext } from '../../../../shared/application/actor-context';
 import { UpdateAdaptacionDto } from '../dto/rutina.dto';
 import { EjerciciosPlanificadosFactory } from '../factories/ejercicios-planificados.factory';
 import { RutinaMapper } from '../mappers/rutina.mapper';
@@ -19,7 +19,7 @@ export class ActualizarAdaptacionUseCase {
     private readonly ejerciciosValidator: EjercicioPlanificadoValidator,
   ) {}
 
-  async execute(adaptacionId: number, dto: UpdateAdaptacionDto, actor: RutinaActor) {
+  async execute(adaptacionId: number, dto: UpdateAdaptacionDto, actor: ActorContext) {
     const adaptacion = await this.rutinaRepo.findAdaptacionById(adaptacionId);
     if (!adaptacion) {
       throw new EntityNotFoundDomainException('La adaptación individual no existe.');

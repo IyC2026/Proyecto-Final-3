@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { AuthUser } from '../../../../shared/infrastructure/auth/current-user.decorator';
+import { ActorContext } from '../../../../shared/application/actor-context';
 import {
   HORARIO_REPOSITORY,
   IHorarioRepository,
@@ -18,7 +18,7 @@ export class EliminarHorarioUseCase {
     private readonly validator: HorarioValidator,
   ) {}
 
-  async execute(id: number, trainer: AuthUser) {
+  async execute(id: number, trainer: ActorContext) {
     const horario = await this.validator.validarHorarioExiste(id);
     this.validator.validarHorarioPerteneceAEntrenador(horario, trainer.id, trainer.rol);
     await this.reservaRepo.deleteByHorarioId(id);

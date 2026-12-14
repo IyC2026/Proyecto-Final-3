@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { AuthUser } from '../../../../shared/infrastructure/auth/current-user.decorator';
+import { ActorContext } from '../../../../shared/application/actor-context';
 import {
   IUsuarioRepository,
   USUARIO_REPOSITORY,
@@ -22,8 +22,12 @@ export class CrearHorarioUseCase {
     private readonly usuarioRepo: IUsuarioRepository,
   ) {}
 
-  async execute(dto: CreateHorarioDto, trainer: AuthUser) {
-    const entrenadorId = await EntrenadorResolverHelper.resolverEntrenadorId(trainer, this.usuarioRepo);
+  async execute(dto: CreateHorarioDto, trainer: ActorContext) {
+    const entrenadorId = await EntrenadorResolverHelper.resolverEntrenadorId(
+      trainer.id,
+      trainer.rol,
+      this.usuarioRepo,
+    );
     const horario = HorarioTrabajo.crear({
       entrenadorId,
       diaSemana: dto.dia_semana,

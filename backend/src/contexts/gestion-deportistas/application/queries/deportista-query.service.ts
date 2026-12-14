@@ -3,7 +3,7 @@ import {
   EntityNotFoundDomainException,
   ForbiddenDomainException,
 } from '../../../../shared/domain/exceptions/domain.exception';
-import { AuthUser } from '../../../../shared/infrastructure/auth/current-user.decorator';
+import { ActorContext } from '../../../../shared/application/actor-context';
 import {
   DEPORTISTA_REPOSITORY,
   Deportista,
@@ -19,7 +19,7 @@ export class DeportistaQueryService {
     private readonly deportistaRepo: IDeportistaRepository,
   ) {}
 
-  async listarPorEntrenador(actor: AuthUser, incluirInactivos = false) {
+  async listarPorEntrenador(actor: ActorContext, incluirInactivos = false) {
     const lista =
       actor.rol === 'ADMIN'
         ? await this.deportistaRepo.findAll(incluirInactivos)
@@ -27,7 +27,7 @@ export class DeportistaQueryService {
     return lista.map(DeportistaMapper.toDto);
   }
 
-  async obtenerMiPerfil(user: AuthUser) {
+  async obtenerMiPerfil(user: ActorContext) {
     const found = await this.deportistaRepo.findByUsuarioId(user.id);
     if (!found) {
       throw new EntityNotFoundDomainException('No se encontró el perfil de deportista.');
@@ -35,12 +35,12 @@ export class DeportistaQueryService {
     return DeportistaMapper.toDto(found);
   }
 
-  async obtenerPorId(id: number, actor: AuthUser) {
+  async obtenerPorId(id: number, actor: ActorContext) {
     const deportista = await this.deportistaRepo.findById(id);
     if (!deportista) {
       throw new EntityNotFoundDomainException('El deportista no existe.');
     }
-    DeportistaAccesoValidator.validarAccesoLectura(deportista, actor);
+    DeportistaAccesoValidator.validarAccesoLectura(deportista, actor.id, actor.rol);
     return DeportistaMapper.toDto(deportista);
   }
 }

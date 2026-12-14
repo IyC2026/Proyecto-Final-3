@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
-import { AuthUser } from '../../../../shared/infrastructure/auth/current-user.decorator';
+import { ActorContext } from '../../../../shared/application/actor-context';
 import {
   IUsuarioRepository,
   USUARIO_REPOSITORY,
@@ -26,7 +26,7 @@ export class CrearDeportistaUseCase {
     private readonly validator: DeportistaValidator,
   ) {}
 
-  async execute(dto: CreateDeportistaDto, trainer: AuthUser) {
+  async execute(dto: CreateDeportistaDto, trainer: ActorContext) {
     let usuario = await this.validator.validarEmailParaDeportista(dto.email);
     if (!usuario) {
       const passwordHash = await bcrypt.hash(dto.password || '123456', 10);
@@ -40,7 +40,11 @@ export class CrearDeportistaUseCase {
       );
     }
 
-    let entrenadorId = await EntrenadorResolverHelper.resolverEntrenadorId(trainer, this.usuarioRepo);
+    let entrenadorId = await EntrenadorResolverHelper.resolverEntrenadorId(
+      trainer.id,
+      trainer.rol,
+      this.usuarioRepo,
+    );
 
     const deportista = Deportista.crear({
       usuarioId: usuario.id!,

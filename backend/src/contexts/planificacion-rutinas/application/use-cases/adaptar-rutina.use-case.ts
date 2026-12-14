@@ -13,7 +13,7 @@ import {
   IRutinaRepository,
   RUTINA_REPOSITORY,
 } from '../../domain/rutina.domain';
-import { RutinaActor } from '../actor';
+import { ActorContext } from '../../../../shared/application/actor-context';
 import { AdaptarRutinaDto } from '../dto/rutina.dto';
 import { EjerciciosPlanificadosFactory } from '../factories/ejercicios-planificados.factory';
 import { RutinaMapper } from '../mappers/rutina.mapper';
@@ -30,7 +30,7 @@ export class AdaptarRutinaUseCase {
     private readonly ejerciciosValidator: EjercicioPlanificadoValidator,
   ) {}
 
-  async execute(rutinaBaseId: number, dto: AdaptarRutinaDto, actor: RutinaActor) {
+  async execute(rutinaBaseId: number, dto: AdaptarRutinaDto, actor: ActorContext) {
     const rutinaBase = await this.rutinaRepo.findById(rutinaBaseId);
     if (!rutinaBase || !rutinaBase.activo) {
       throw new EntityNotFoundDomainException('La rutina base no existe o fue eliminada (R9).');

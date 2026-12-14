@@ -6,7 +6,7 @@ import {
   EntrenamientoRealizado,
   IEntrenamientoRepository,
 } from '../../domain/entrenamiento.domain';
-import { EntrenamientoActor } from '../actor';
+import { ActorContext } from '../../../../shared/application/actor-context';
 import { IniciarEntrenamientoDto } from '../dto/entrenamiento.dto';
 import { EntrenamientoMapper } from '../mappers/entrenamiento.mapper';
 import { DeportistaEntrenamientoValidator } from '../../infrastructure/validators/deportista-entrenamiento.validator';
@@ -21,7 +21,7 @@ export class IniciarEntrenamientoUseCase {
     private readonly deportistaValidator: DeportistaEntrenamientoValidator,
   ) {}
 
-  async execute(dto: IniciarEntrenamientoDto, actor: EntrenamientoActor) {
+  async execute(dto: IniciarEntrenamientoDto, actor: ActorContext) {
     const deportista = await this.deportistaValidator.validarActivoParaEntrenamiento(
       dto.deportista_id,
       actor,

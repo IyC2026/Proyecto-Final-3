@@ -1,4 +1,4 @@
-import { AuthUser } from '../auth/current-user.decorator';
+import { RolUsuario } from '../../domain/rol-usuario';
 import { IUsuarioRepository } from '../../../contexts/acceso-usuarios/domain/usuario.domain';
 
 /**
@@ -8,13 +8,14 @@ import { IUsuarioRepository } from '../../../contexts/acceso-usuarios/domain/usu
  */
 export class EntrenadorResolverHelper {
   static async resolverEntrenadorId(
-    actor: AuthUser,
+    actorId: number,
+    actorRol: RolUsuario,
     usuarioRepo: IUsuarioRepository,
   ): Promise<number> {
-    if (actor.rol === 'ADMIN') {
+    if (actorRol === 'ADMIN') {
       const entrenadores = await usuarioRepo.findByRol('PERSONAL_TRAINER');
-      return entrenadores[0]?.id ?? actor.id;
+      return entrenadores[0]?.id ?? actorId;
     }
-    return actor.id;
+    return actorId;
   }
 }

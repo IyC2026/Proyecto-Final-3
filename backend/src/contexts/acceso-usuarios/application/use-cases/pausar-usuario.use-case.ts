@@ -3,7 +3,7 @@ import {
   BusinessRuleViolationException,
   EntityNotFoundDomainException,
 } from '../../../../shared/domain/exceptions/domain.exception';
-import { AuthUser } from '../../../../shared/infrastructure/auth/current-user.decorator';
+import { ActorContext } from '../../../../shared/application/actor-context';
 import {
   IUsuarioRepository,
   USUARIO_REPOSITORY,
@@ -17,7 +17,7 @@ export class PausarUsuarioUseCase {
     private readonly usuarioRepo: IUsuarioRepository,
   ) {}
 
-  async execute(id: number, actor: AuthUser) {
+  async execute(id: number, actor: ActorContext) {
     const usuario = await this.usuarioRepo.findById(id);
     if (!usuario) {
       throw new EntityNotFoundDomainException('El usuario no existe.');

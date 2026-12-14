@@ -4,7 +4,7 @@ import {
   ForbiddenDomainException,
 } from '../../../../shared/domain/exceptions/domain.exception';
 import { RUTINA_REPOSITORY, IRutinaRepository } from '../../domain/rutina.domain';
-import { RutinaActor } from '../actor';
+import { ActorContext } from '../../../../shared/application/actor-context';
 import { CreateRutinaDto } from '../dto/rutina.dto';
 import { EjerciciosPlanificadosFactory } from '../factories/ejercicios-planificados.factory';
 import { RutinaMapper } from '../mappers/rutina.mapper';
@@ -19,7 +19,7 @@ export class ActualizarRutinaUseCase {
     private readonly ejerciciosValidator: EjercicioPlanificadoValidator,
   ) {}
 
-  async execute(id: number, dto: CreateRutinaDto, actor: RutinaActor) {
+  async execute(id: number, dto: CreateRutinaDto, actor: ActorContext) {
     const rutina = await this.rutinaRepo.findById(id);
     if (!rutina) {
       throw new EntityNotFoundDomainException('La rutina no existe.');

@@ -22,7 +22,7 @@ import {
   IEntrenamientoRepository,
   PuntoEvolucion,
 } from '../../domain/entrenamiento.domain';
-import { EntrenamientoActor } from '../actor';
+import { ActorContext } from '../../../../shared/application/actor-context';
 import { EntrenamientoMapper } from '../mappers/entrenamiento.mapper';
 
 @Injectable()
@@ -38,7 +38,7 @@ export class EntrenamientoQueryService {
     private readonly rutinaRepo: IRutinaRepository,
   ) {}
 
-  async listarEnProgreso(deportistaId: number, actor: EntrenamientoActor) {
+  async listarEnProgreso(deportistaId: number, actor: ActorContext) {
     const deportista = await this.deportistaRepo.findById(deportistaId);
     if (!deportista) {
       throw new EntityNotFoundDomainException('El deportista no existe.');
@@ -53,7 +53,7 @@ export class EntrenamientoQueryService {
     return sesiones.map(EntrenamientoMapper.toDto);
   }
 
-  async consultarHistorial(deportistaId: number, actor: EntrenamientoActor) {
+  async consultarHistorial(deportistaId: number, actor: ActorContext) {
     const deportista = await this.obtenerDeportista(deportistaId);
     this.validarAccesoLectura(deportista, actor);
 
@@ -63,7 +63,7 @@ export class EntrenamientoQueryService {
 
   async consultarEvolucion(
     deportistaId: number,
-    actor: EntrenamientoActor,
+    actor: ActorContext,
     ejercicioId?: number,
   ) {
     if (ejercicioId !== undefined && (!Number.isInteger(ejercicioId) || ejercicioId <= 0)) {
@@ -191,7 +191,7 @@ export class EntrenamientoQueryService {
     return deportista;
   }
 
-  private validarAccesoLectura(deportista: Deportista, actor: EntrenamientoActor): void {
+  private validarAccesoLectura(deportista: Deportista, actor: ActorContext): void {
     if (actor.rol === 'ADMIN') return;
     if (actor.rol === 'PERSONAL_TRAINER' && deportista.perteneceAEntrenador(actor.id)) return;
     if (actor.rol === 'DEPORTISTA' && deportista.usuarioId === actor.id) return;

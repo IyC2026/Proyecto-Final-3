@@ -3,7 +3,7 @@ import {
   EntityNotFoundDomainException,
   ForbiddenDomainException,
 } from '../../../../shared/domain/exceptions/domain.exception';
-import { AuthUser } from '../../../../shared/infrastructure/auth/current-user.decorator';
+import { ActorContext } from '../../../../shared/application/actor-context';
 import {
   IUsuarioRepository,
   USUARIO_REPOSITORY,
@@ -24,12 +24,12 @@ export class DesvincularDeportistaUseCase {
     private readonly usuarioRepo: IUsuarioRepository,
   ) {}
 
-  async execute(id: number, trainer: AuthUser) {
+  async execute(id: number, trainer: ActorContext) {
     const deportista = await this.deportistaRepo.findById(id);
     if (!deportista) {
       throw new EntityNotFoundDomainException('El deportista no existe.');
     }
-    DeportistaAccesoValidator.validarAccesoEscritura(deportista, trainer);
+    DeportistaAccesoValidator.validarAccesoEscritura(deportista, trainer.id, trainer.rol);
     deportista.desvincular();
     const guardado = await this.deportistaRepo.save(deportista);
     const usuario = await this.usuarioRepo.findById(deportista.usuarioId);

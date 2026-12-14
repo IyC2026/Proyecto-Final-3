@@ -4,7 +4,7 @@ import {
   ForbiddenDomainException,
 } from '../../../../shared/domain/exceptions/domain.exception';
 import { IRutinaRepository, RUTINA_REPOSITORY } from '../../domain/rutina.domain';
-import { RutinaActor } from '../actor';
+import { ActorContext } from '../../../../shared/application/actor-context';
 import { RutinaMapper } from '../mappers/rutina.mapper';
 
 @Injectable()
@@ -14,7 +14,7 @@ export class ReasignarAdaptacionUseCase {
     private readonly rutinaRepo: IRutinaRepository,
   ) {}
 
-  async execute(adaptacionId: number, actor: RutinaActor) {
+  async execute(adaptacionId: number, actor: ActorContext) {
     const adaptacion = await this.rutinaRepo.findAdaptacionById(adaptacionId);
     if (!adaptacion) {
       throw new EntityNotFoundDomainException('La asignación de rutina no existe.');

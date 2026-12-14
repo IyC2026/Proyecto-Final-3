@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { RUTINA_REPOSITORY, IRutinaRepository, Rutina } from '../../domain/rutina.domain';
-import { RutinaActor } from '../actor';
+import { ActorContext } from '../../../../shared/application/actor-context';
 import { CreateRutinaDto } from '../dto/rutina.dto';
 import { EjerciciosPlanificadosFactory } from '../factories/ejercicios-planificados.factory';
 import { RutinaMapper } from '../mappers/rutina.mapper';
@@ -15,7 +15,7 @@ export class CrearRutinaUseCase {
     private readonly ejerciciosValidator: EjercicioPlanificadoValidator,
   ) {}
 
-  async execute(dto: CreateRutinaDto, actor: RutinaActor) {
+  async execute(dto: CreateRutinaDto, actor: ActorContext) {
     const ejerciciosValidados = await this.ejerciciosValidator.validarEjerciciosActivos(
       dto.ejercicios.map((item) => item.ejercicio_id),
     );

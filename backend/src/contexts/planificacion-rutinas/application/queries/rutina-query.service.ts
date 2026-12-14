@@ -8,7 +8,7 @@ import {
   IDeportistaRepository,
 } from '../../../gestion-deportistas/domain/deportista.domain';
 import { IRutinaRepository, RUTINA_REPOSITORY } from '../../domain/rutina.domain';
-import { RutinaActor } from '../actor';
+import { ActorContext } from '../../../../shared/application/actor-context';
 import { RutinaMapper } from '../mappers/rutina.mapper';
 
 @Injectable()
@@ -20,7 +20,7 @@ export class RutinaQueryService {
     private readonly deportistaRepo: IDeportistaRepository,
   ) {}
 
-  async listarPorEntrenador(actor: RutinaActor, incluirInactivas = false) {
+  async listarPorEntrenador(actor: ActorContext, incluirInactivas = false) {
     const rutinas =
       actor.rol === 'ADMIN'
         ? await this.rutinaRepo.findAll(incluirInactivas)
@@ -30,7 +30,7 @@ export class RutinaQueryService {
 
   async listarPorDeportista(
     deportistaId: number,
-    actor: RutinaActor,
+    actor: ActorContext,
     incluirInactivas = false,
   ) {
     const deportista = await this.deportistaRepo.findById(deportistaId);

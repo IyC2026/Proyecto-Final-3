@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { AuthUser } from '../../../../shared/infrastructure/auth/current-user.decorator';
+import { ActorContext } from '../../../../shared/application/actor-context';
 import {
   IUsuarioRepository,
   USUARIO_REPOSITORY,
@@ -30,14 +30,14 @@ export class HorarioQueryService {
     private readonly usuarioRepo: IUsuarioRepository,
   ) {}
 
-  async listarDisponibilidad(user: AuthUser) {
+  async listarDisponibilidad(user: ActorContext) {
     const entrenadorId = await this.resolverEntrenadorId(user);
     if (!entrenadorId) return [];
     const lista = await this.horarioRepo.findByEntrenadorId(entrenadorId);
     return lista.map(HorarioMapper.toDto);
   }
 
-  async listarReservas(user: AuthUser) {
+  async listarReservas(user: ActorContext) {
     const entrenadorId = await this.resolverEntrenadorId(user);
     if (!entrenadorId) return [];
     const horarios = await this.horarioRepo.findByEntrenadorId(entrenadorId);
@@ -49,7 +49,7 @@ export class HorarioQueryService {
       .map(HorarioMapper.reservaToDto);
   }
 
-  private async resolverEntrenadorId(user: AuthUser): Promise<number | null> {
+  private async resolverEntrenadorId(user: ActorContext): Promise<number | null> {
     if (user.rol === 'DEPORTISTA') {
       const perfil = await this.deportistaRepo.findByUsuarioId(user.id);
       return perfil ? perfil.entrenadorId : null;

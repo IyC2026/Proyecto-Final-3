@@ -3,7 +3,7 @@ import {
   EntityNotFoundDomainException,
   ForbiddenDomainException,
 } from '../../../../shared/domain/exceptions/domain.exception';
-import { AuthUser } from '../../../../shared/infrastructure/auth/current-user.decorator';
+import { ActorContext } from '../../../../shared/application/actor-context';
 import {
   DEPORTISTA_REPOSITORY,
   IDeportistaRepository,
@@ -19,12 +19,12 @@ export class ActualizarDeportistaUseCase {
     private readonly deportistaRepo: IDeportistaRepository,
   ) {}
 
-  async execute(id: number, dto: UpdateDeportistaDto, trainer: AuthUser) {
+  async execute(id: number, dto: UpdateDeportistaDto, trainer: ActorContext) {
     const deportista = await this.deportistaRepo.findById(id);
     if (!deportista) {
       throw new EntityNotFoundDomainException('El deportista no existe.');
     }
-    DeportistaAccesoValidator.validarAccesoEscritura(deportista, trainer);
+    DeportistaAccesoValidator.validarAccesoEscritura(deportista, trainer.id, trainer.rol);
     deportista.actualizarDatos(dto.nombre, dto.objetivo);
     const actualizado = await this.deportistaRepo.save(deportista);
     return DeportistaMapper.toDto(actualizado);

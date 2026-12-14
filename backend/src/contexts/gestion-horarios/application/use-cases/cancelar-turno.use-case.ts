@@ -3,7 +3,7 @@ import {
   EntityNotFoundDomainException,
   ForbiddenDomainException,
 } from '../../../../shared/domain/exceptions/domain.exception';
-import { AuthUser } from '../../../../shared/infrastructure/auth/current-user.decorator';
+import { ActorContext } from '../../../../shared/application/actor-context';
 import {
   DEPORTISTA_REPOSITORY,
   IDeportistaRepository,
@@ -26,7 +26,7 @@ export class CancelarTurnoUseCase {
     private readonly deportistaRepo: IDeportistaRepository,
   ) {}
 
-  async execute(id: number, user: AuthUser) {
+  async execute(id: number, user: ActorContext) {
     const reserva = await this.reservaRepo.findById(id);
     if (!reserva) {
       throw new EntityNotFoundDomainException('La reserva de turno no existe.');

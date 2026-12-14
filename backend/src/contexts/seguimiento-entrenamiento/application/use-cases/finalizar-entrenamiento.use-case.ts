@@ -7,7 +7,7 @@ import {
   ENTRENAMIENTO_REPOSITORY,
   IEntrenamientoRepository,
 } from '../../domain/entrenamiento.domain';
-import { EntrenamientoActor } from '../actor';
+import { ActorContext } from '../../../../shared/application/actor-context';
 import { ActualizarEntrenamientoDto } from '../dto/entrenamiento.dto';
 import { RegistrosEjercicioFactory } from '../factories/registros-ejercicio.factory';
 import { EntrenamientoMapper } from '../mappers/entrenamiento.mapper';
@@ -22,7 +22,7 @@ export class FinalizarEntrenamientoUseCase {
     private readonly registrosValidator: RegistroEjercicioValidator,
   ) {}
 
-  async execute(id: number, dto: ActualizarEntrenamientoDto, actor: EntrenamientoActor) {
+  async execute(id: number, dto: ActualizarEntrenamientoDto, actor: ActorContext) {
     const sesion = await this.entrenamientoRepo.findById(id);
     if (!sesion) {
       throw new EntityNotFoundDomainException('El entrenamiento no existe.');

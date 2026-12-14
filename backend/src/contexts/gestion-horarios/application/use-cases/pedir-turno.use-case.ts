@@ -3,7 +3,7 @@ import {
   EntityNotFoundDomainException,
   ForbiddenDomainException,
 } from '../../../../shared/domain/exceptions/domain.exception';
-import { AuthUser } from '../../../../shared/infrastructure/auth/current-user.decorator';
+import { ActorContext } from '../../../../shared/application/actor-context';
 import {
   DEPORTISTA_REPOSITORY,
   IDeportistaRepository,
@@ -28,7 +28,7 @@ export class PedirTurnoUseCase {
     private readonly validator: HorarioValidator,
   ) {}
 
-  async execute(dto: CreateReservaTurnoDto, user: AuthUser) {
+  async execute(dto: CreateReservaTurnoDto, user: ActorContext) {
     const perfil = await this.deportistaRepo.findByUsuarioId(user.id);
     if (!perfil) {
       throw new EntityNotFoundDomainException('Perfil de deportista no encontrado.');
