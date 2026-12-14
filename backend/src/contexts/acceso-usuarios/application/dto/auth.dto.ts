@@ -1,4 +1,4 @@
-import { IsEmail, IsIn, IsNotEmpty, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsIn, IsNotEmpty, IsOptional, IsString, MinLength } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { RolUsuario } from '../../domain/usuario.domain';
 
@@ -31,4 +31,20 @@ export class RegisterDto {
   @ApiProperty({ enum: ['PERSONAL_TRAINER', 'DEPORTISTA', 'ADMIN'] })
   @IsIn(['PERSONAL_TRAINER', 'DEPORTISTA', 'ADMIN'])
   rol: RolUsuario;
+}
+
+export class UpdateUsuarioAdminDto {
+  @IsString()
+  @IsNotEmpty()
+  @IsOptional()
+  nombre?: string;
+
+  @IsEmail()
+  @IsOptional()
+  email?: string;
+
+  @IsString()
+  @MinLength(6)
+  @IsOptional()
+  password?: string;
 }
