@@ -2,7 +2,6 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   BusinessRuleViolationException,
   EntityNotFoundDomainException,
-  ForbiddenDomainException,
 } from '../../../../shared/domain/exceptions/domain.exception';
 import {
   EJERCICIO_REPOSITORY,
@@ -13,6 +12,7 @@ import {
   Deportista,
   IDeportistaRepository,
 } from '../../../gestion-deportistas/domain/deportista.domain';
+import { DeportistaAccesoValidator } from '../../../gestion-deportistas/domain/validators/deportista-acceso.validator';
 import {
   IRutinaRepository,
   RUTINA_REPOSITORY,
@@ -39,15 +39,9 @@ export class EntrenamientoQueryService {
   ) {}
 
   async listarEnProgreso(deportistaId: number, actor: ActorContext) {
-    const deportista = await this.deportistaRepo.findById(deportistaId);
-    if (!deportista) {
-      throw new EntityNotFoundDomainException('El deportista no existe.');
-    }
-    if (!deportista.perteneceAEntrenador(actor.id) && actor.rol !== 'ADMIN') {
-      throw new ForbiddenDomainException(
-        'No tiene permisos sobre este deportista (R2, R18).',
-      );
-    }
+    const deportista = await this.obtenerDeportista(deportistaId);
+    // Solo el entrenador responsable o un admin pueden gestionar sesiones en progreso (R2, R18).
+    DeportistaAccesoValidator.validarAccesoEscritura(deportista, actor.id, actor.rol);
 
     const sesiones = await this.entrenamientoRepo.findEnProgresoByDeportistaId(deportistaId);
     return sesiones.map(EntrenamientoMapper.toDto);
@@ -55,7 +49,7 @@ export class EntrenamientoQueryService {
 
   async consultarHistorial(deportistaId: number, actor: ActorContext) {
     const deportista = await this.obtenerDeportista(deportistaId);
-    this.validarAccesoLectura(deportista, actor);
+    DeportistaAccesoValidator.validarAccesoLectura(deportista, actor.id, actor.rol);
 
     const historial = await this.entrenamientoRepo.findHistorialByDeportistaId(deportistaId);
     return historial.map(EntrenamientoMapper.toDto);
@@ -73,7 +67,7 @@ export class EntrenamientoQueryService {
     }
 
     const deportista = await this.obtenerDeportista(deportistaId);
-    this.validarAccesoLectura(deportista, actor);
+    DeportistaAccesoValidator.validarAccesoLectura(deportista, actor.id, actor.rol);
 
     const historial = await this.entrenamientoRepo.findHistorialByDeportistaId(deportistaId);
     const adaptacionesActivas = await this.rutinaRepo.findAdaptacionesByDeportistaId(
@@ -189,14 +183,5 @@ export class EntrenamientoQueryService {
       throw new EntityNotFoundDomainException('El deportista no existe.');
     }
     return deportista;
-  }
-
-  private validarAccesoLectura(deportista: Deportista, actor: ActorContext): void {
-    if (actor.rol === 'ADMIN') return;
-    if (actor.rol === 'PERSONAL_TRAINER' && deportista.perteneceAEntrenador(actor.id)) return;
-    if (actor.rol === 'DEPORTISTA' && deportista.usuarioId === actor.id) return;
-    throw new ForbiddenDomainException(
-      'No tiene permisos para consultar el historial de este deportista (R2, R3).',
-    );
   }
 }

@@ -1,9 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
-import {
-  EntityNotFoundDomainException,
-  ForbiddenDomainException,
-} from '../../../../shared/domain/exceptions/domain.exception';
+import { EntityNotFoundDomainException } from '../../../../shared/domain/exceptions/domain.exception';
 import { IRutinaRepository, RUTINA_REPOSITORY } from '../../domain/rutina.domain';
+import { RutinaAccesoValidator } from '../../domain/validators/rutina-acceso.validator';
 import { ActorContext } from '../../../../shared/application/actor-context';
 import { RutinaMapper } from '../mappers/rutina.mapper';
 
@@ -19,9 +17,12 @@ export class ReactivarRutinaUseCase {
     if (!rutina) {
       throw new EntityNotFoundDomainException('La rutina no existe.');
     }
-    if (rutina.entrenadorId !== actor.id && actor.rol !== 'ADMIN') {
-      throw new ForbiddenDomainException('No puede reactivar rutinas de otro entrenador.');
-    }
+    RutinaAccesoValidator.validarAccesoEscritura(
+      rutina,
+      actor.id,
+      actor.rol,
+      'No puede reactivar rutinas de otro entrenador.',
+    );
 
     rutina.reactivar();
     const guardada = await this.rutinaRepo.save(rutina);

@@ -2,17 +2,18 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   BusinessRuleViolationException,
   EntityNotFoundDomainException,
-  ForbiddenDomainException,
 } from '../../../../shared/domain/exceptions/domain.exception';
 import {
   DEPORTISTA_REPOSITORY,
   IDeportistaRepository,
 } from '../../../gestion-deportistas/domain/deportista.domain';
+import { DeportistaAccesoValidator } from '../../../gestion-deportistas/domain/validators/deportista-acceso.validator';
 import {
   EjercicioPlanificado,
   IRutinaRepository,
   RUTINA_REPOSITORY,
 } from '../../domain/rutina.domain';
+import { RutinaAccesoValidator } from '../../domain/validators/rutina-acceso.validator';
 import { ActorContext } from '../../../../shared/application/actor-context';
 import { AdaptarRutinaDto } from '../dto/rutina.dto';
 import { EjerciciosPlanificadosFactory } from '../factories/ejercicios-planificados.factory';
@@ -35,19 +36,13 @@ export class AdaptarRutinaUseCase {
     if (!rutinaBase || !rutinaBase.activo) {
       throw new EntityNotFoundDomainException('La rutina base no existe o fue eliminada (R9).');
     }
-    if (rutinaBase.entrenadorId !== actor.id && actor.rol !== 'ADMIN') {
-      throw new ForbiddenDomainException('No tiene permisos sobre esta rutina.');
-    }
+    RutinaAccesoValidator.validarAccesoEscritura(rutinaBase, actor.id, actor.rol);
 
     const deportista = await this.deportistaRepo.findById(dto.deportista_id);
     if (!deportista) {
       throw new EntityNotFoundDomainException('El deportista no existe (R9).');
     }
-    if (!deportista.perteneceAEntrenador(actor.id) && actor.rol !== 'ADMIN') {
-      throw new ForbiddenDomainException(
-        'Solo puede asignar rutinas a sus propios deportistas (R2).',
-      );
-    }
+    DeportistaAccesoValidator.validarAccesoEscritura(deportista, actor.id, actor.rol);
     if (!deportista.activo) {
       throw new BusinessRuleViolationException(
         'No se puede asignar una rutina a un deportista desvinculado.',
