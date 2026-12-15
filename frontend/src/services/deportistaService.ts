@@ -21,7 +21,7 @@ const fromApi = (d: DeportistaApi): Deportista => ({
   activo: d.activo,
 });
 
-export const alumnoService = {
+export const deportistaService = {
   async listar(incluirInactivos = false): Promise<Deportista[]> {
     const qs = incluirInactivos ? '?incluir_inactivos=true' : '';
     const rows = await httpClient.get<DeportistaApi[]>(`/deportistas${qs}`);

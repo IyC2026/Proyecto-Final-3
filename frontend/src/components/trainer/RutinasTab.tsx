@@ -12,7 +12,7 @@ import { RutinaTablaPorDias } from '../RutinaTablaPorDias';
 interface Props {
   rutinas: Rutina[];
   ejercicios: Ejercicio[];
-  alumnos: Deportista[];
+  deportistas: Deportista[];
   onReload: () => Promise<void>;
   notify: (msg: string, isError?: boolean) => void;
 }
@@ -27,8 +27,8 @@ const normalizarDia = (dia?: string) => {
   return DIAS_SUGERIDOS.includes(candidato) ? candidato : 'Día 1';
 };
 
-export function RutinasTab({ rutinas, ejercicios, alumnos, onReload, notify }: Props) {
-  const alumnosActivos = alumnos.filter((a) => a.activo);
+export function RutinasTab({ rutinas, ejercicios, deportistas, onReload, notify }: Props) {
+  const deportistasActivos = deportistas.filter((a) => a.activo);
   const rutinasActivas = rutinas.filter((r) => r.activo);
   const defaultEjId = ejercicios[0]?.id ?? 1;
 
@@ -56,10 +56,14 @@ export function RutinasTab({ rutinas, ejercicios, alumnos, onReload, notify }: P
   ]);
 
   const [asignarRutinaId, setAsignarRutinaId] = useState<number>(rutinasActivas[0]?.id ?? 0);
-  const [asignarDeportistaId, setAsignarDeportistaId] = useState<number>(alumnosActivos[0]?.id ?? 0);
+  const [asignarDeportistaId, setAsignarDeportistaId] = useState<number>(
+    deportistasActivos[0]?.id ?? 0,
+  );
 
   // Asignaciones por deportista (activas + historial de desasociadas)
-  const [asigDeportistaId, setAsigDeportistaId] = useState<number>(alumnosActivos[0]?.id ?? 0);
+  const [asigDeportistaId, setAsigDeportistaId] = useState<number>(
+    deportistasActivos[0]?.id ?? 0,
+  );
   const [asignaciones, setAsignaciones] = useState<AdaptacionIndividual[]>([]);
   const [verHistorialAsig, setVerHistorialAsig] = useState<boolean>(false);
   const [asigExpandidas, setAsigExpandidas] = useState<Record<number, boolean>>({});
@@ -84,13 +88,13 @@ export function RutinasTab({ rutinas, ejercicios, alumnos, onReload, notify }: P
   }, [rutinasActivas, asignarRutinaId]);
 
   useEffect(() => {
-    if (!asignarDeportistaId && alumnosActivos.length > 0) {
-      setAsignarDeportistaId(alumnosActivos[0].id);
+    if (!asignarDeportistaId && deportistasActivos.length > 0) {
+      setAsignarDeportistaId(deportistasActivos[0].id);
     }
-    if (!asigDeportistaId && alumnosActivos.length > 0) {
-      setAsigDeportistaId(alumnosActivos[0].id);
+    if (!asigDeportistaId && deportistasActivos.length > 0) {
+      setAsigDeportistaId(deportistasActivos[0].id);
     }
-  }, [alumnosActivos, asignarDeportistaId, asigDeportistaId]);
+  }, [deportistasActivos, asignarDeportistaId, asigDeportistaId]);
 
   const cargarAsignaciones = (depId: number) => {
     if (!depId) return;
@@ -361,7 +365,7 @@ export function RutinasTab({ rutinas, ejercicios, alumnos, onReload, notify }: P
               value={asignarDeportistaId}
               onChange={(e) => setAsignarDeportistaId(Number(e.target.value))}
             >
-              {alumnosActivos.map((a) => (
+              {deportistasActivos.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.nombre} ({a.objetivo})
                 </option>
@@ -393,7 +397,7 @@ export function RutinasTab({ rutinas, ejercicios, alumnos, onReload, notify }: P
             value={asigDeportistaId}
             onChange={(e) => setAsigDeportistaId(Number(e.target.value))}
           >
-            {alumnos.map((a) => (
+            {deportistas.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.nombre} {!a.activo ? '(Desvinculado)' : ''}
               </option>

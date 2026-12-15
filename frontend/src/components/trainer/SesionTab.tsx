@@ -14,7 +14,7 @@ import { HistorialRegistrosPorDia } from '../HistorialRegistrosPorDia';
 import { AgrupacionHistorial, agruparHistorial } from '../../utils/historialGrouping';
 
 interface Props {
-  alumnos: Deportista[];
+  deportistas: Deportista[];
   ejercicios: Ejercicio[];
   onSaved: (deportistaId: number) => Promise<void>;
   notify: (msg: string, isError?: boolean) => void;
@@ -35,9 +35,9 @@ interface FilaRegistro {
   molestias: string;
 }
 
-export function SesionTab({ alumnos, ejercicios, onSaved, notify }: Props) {
-  const alumnosActivos = alumnos.filter((a) => a.activo);
-  const [deportistaId, setDeportistaId] = useState<number>(alumnosActivos[0]?.id ?? 0);
+export function SesionTab({ deportistas, ejercicios, onSaved, notify }: Props) {
+  const deportistasActivos = deportistas.filter((a) => a.activo);
+  const [deportistaId, setDeportistaId] = useState<number>(deportistasActivos[0]?.id ?? 0);
   const [adaptaciones, setAdaptaciones] = useState<AdaptacionIndividual[]>([]);
   const [selectedAdaptacionId, setSelectedAdaptacionId] = useState<number>(0);
   const [diaFiltro, setDiaFiltro] = useState<string>('TODOS');
@@ -49,10 +49,10 @@ export function SesionTab({ alumnos, ejercicios, onSaved, notify }: Props) {
   const [agrupacionHist, setAgrupacionHist] = useState<AgrupacionHistorial>('semana');
 
   useEffect(() => {
-    if (!deportistaId && alumnosActivos.length > 0) {
-      setDeportistaId(alumnosActivos[0].id);
+    if (!deportistaId && deportistasActivos.length > 0) {
+      setDeportistaId(deportistasActivos[0].id);
     }
-  }, [alumnosActivos, deportistaId]);
+  }, [deportistasActivos, deportistaId]);
 
   useEffect(() => {
     if (!deportistaId) return;
@@ -197,7 +197,7 @@ export function SesionTab({ alumnos, ejercicios, onSaved, notify }: Props) {
           value={deportistaId}
           onChange={(e) => setDeportistaId(Number(e.target.value))}
         >
-          {alumnosActivos.map((a) => (
+          {deportistasActivos.map((a) => (
             <option key={a.id} value={a.id}>
               {a.nombre} ({a.objetivo})
             </option>
