@@ -1,12 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
-import {
-  EntityNotFoundDomainException,
-  ForbiddenDomainException,
-} from '../../../../shared/domain/exceptions/domain.exception';
+import { EntityNotFoundDomainException } from '../../../../shared/domain/exceptions/domain.exception';
 import {
   DEPORTISTA_REPOSITORY,
   IDeportistaRepository,
 } from '../../../gestion-deportistas/domain/deportista.domain';
+import { DeportistaAccesoValidator } from '../../../gestion-deportistas/domain/validators/deportista-acceso.validator';
 import { IRutinaRepository, RUTINA_REPOSITORY } from '../../domain/rutina.domain';
 import { ActorContext } from '../../../../shared/application/actor-context';
 import { RutinaMapper } from '../mappers/rutina.mapper';
@@ -37,15 +35,7 @@ export class RutinaQueryService {
     if (!deportista) {
       throw new EntityNotFoundDomainException('El deportista no existe.');
     }
-    if (
-      actor.rol !== 'ADMIN' &&
-      !(actor.rol === 'PERSONAL_TRAINER' && deportista.perteneceAEntrenador(actor.id)) &&
-      !(actor.rol === 'DEPORTISTA' && deportista.usuarioId === actor.id)
-    ) {
-      throw new ForbiddenDomainException(
-        'No tiene permisos para consultar las rutinas de este deportista (R2, R3).',
-      );
-    }
+    DeportistaAccesoValidator.validarAccesoLectura(deportista, actor.id, actor.rol);
 
     const adaptaciones = await this.rutinaRepo.findAdaptacionesByDeportistaId(
       deportistaId,
