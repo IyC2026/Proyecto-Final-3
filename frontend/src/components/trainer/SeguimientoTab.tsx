@@ -12,6 +12,7 @@ import {
 import { EvolutionPanel } from '../EvolutionPanel';
 import { HistorialRegistrosPorDia } from '../HistorialRegistrosPorDia';
 import { AgrupacionHistorial, agruparHistorial } from '../../utils/historialGrouping';
+import { AutocompleteField } from './AutocompleteField';
 
 interface Props {
   alumnos: Deportista[];
@@ -19,13 +20,28 @@ interface Props {
   notify: (msg: string, isError?: boolean) => void;
 }
 
+const HISTORY_PAGE_SIZE = 3;
+
 export function SeguimientoTab({ alumnos, ejercicios, notify }: Props) {
-  const [selectedAlumnoId, setSelectedAlumnoId] = useState<number>(alumnos[0]?.id ?? 0);
+  const [selectedAlumnoId, setSelectedAlumnoId] = useState<number>(0);
   const [selectedEjId, setSelectedEjId] = useState<number | ''>('');
   const [adaptaciones, setAdaptaciones] = useState<AdaptacionIndividual[]>([]);
   const [historial, setHistorial] = useState<EntrenamientoRealizado[]>([]);
   const [agrupacionHist, setAgrupacionHist] = useState<AgrupacionHistorial>('semana');
   const [evolucion, setEvolucion] = useState<EvolucionRutina | null>(null);
+  const [historyPage, setHistoryPage] = useState(1);
+  const groupedHistory = agruparHistorial(historial, agrupacionHist);
+  const sessionsForPaging = groupedHistory.flatMap((group) => group.sesiones);
+  const historyPageCount = Math.ceil(sessionsForPaging.length / HISTORY_PAGE_SIZE);
+  const currentHistoryPage = Math.min(historyPage, Math.max(historyPageCount, 1));
+  const visibleSessions = sessionsForPaging.slice(
+    (currentHistoryPage - 1) * HISTORY_PAGE_SIZE,
+    currentHistoryPage * HISTORY_PAGE_SIZE,
+  );
+  const visibleHistoryGroups = agruparHistorial(visibleSessions, agrupacionHist);
+  const sessionsPerGroup = new Map(
+    groupedHistory.map((group) => [group.key, group.sesiones.length]),
+  );
 
   // Edición de un registro de entrenamiento pasado (CU7)
   const [editingSesionId, setEditingSesionId] = useState<number | null>(null);
@@ -33,15 +49,15 @@ export function SeguimientoTab({ alumnos, ejercicios, notify }: Props) {
   const [editRegistros, setEditRegistros] = useState<RegistroEjercicioInput[]>([]);
 
   useEffect(() => {
-    if (!selectedAlumnoId && alumnos.length > 0) {
-      setSelectedAlumnoId(alumnos[0].id);
-    }
-  }, [alumnos, selectedAlumnoId]);
-
-  useEffect(() => {
     if (!selectedAlumnoId) return;
     cargarTodo(selectedAlumnoId, selectedEjId);
   }, [selectedAlumnoId, selectedEjId]);
+
+  useEffect(() => {
+    if (historyPage !== currentHistoryPage) {
+      setHistoryPage(currentHistoryPage);
+    }
+  }, [currentHistoryPage, historyPage]);
 
   async function cargarTodo(depId: number, ejId: number | '') {
     try {
@@ -97,17 +113,23 @@ export function SeguimientoTab({ alumnos, ejercicios, notify }: Props) {
       <div className="card">
         <h3>Seguimiento, Historial y Evolución</h3>
         <div style={{ maxWidth: 380 }}>
-          <label>Seleccionar Deportista (incluye desvinculados para consulta histórica — R16)</label>
-          <select
-            value={selectedAlumnoId}
-            onChange={(e) => setSelectedAlumnoId(Number(e.target.value))}
-          >
-            {alumnos.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.nombre} {!a.activo ? '(Desvinculado)' : ''}
-              </option>
-            ))}
-          </select>
+          <AutocompleteField
+            id="follow-up-athlete-search"
+            label="Seleccionar Deportista"
+            placeholder="Escribí el nombre para buscar"
+            options={alumnos.map((a) => ({
+              id: a.id,
+              label: `${a.nombre}${a.activo ? '' : ' (Desvinculado)'}`,
+              detail: a.objetivo,
+              searchText: a.nombre,
+            }))}
+            selectedId={selectedAlumnoId}
+            onSelect={(id) => {
+              setSelectedAlumnoId(id);
+              setHistoryPage(1);
+              setEditingSesionId(null);
+            }}
+          />
         </div>
 
         {adaptaciones.length > 0 && (
@@ -124,7 +146,11 @@ export function SeguimientoTab({ alumnos, ejercicios, notify }: Props) {
 
       <div className="card">
         <h3>Evolución por Rutina Vigente</h3>
-        <EvolutionPanel evolucion={evolucion} />
+        {selectedAlumnoId ? (
+          <EvolutionPanel evolucion={evolucion} />
+        ) : (
+          <p style={{ color: '#64748b' }}>Seleccioná un deportista para consultar su evolución.</p>
+        )}
       </div>
 
       <div className="card">
@@ -133,7 +159,10 @@ export function SeguimientoTab({ alumnos, ejercicios, notify }: Props) {
           <select
             style={{ marginBottom: 0, width: 190 }}
             value={agrupacionHist}
-            onChange={(e) => setAgrupacionHist(e.target.value as AgrupacionHistorial)}
+            onChange={(e) => {
+              setAgrupacionHist(e.target.value as AgrupacionHistorial);
+              setHistoryPage(1);
+            }}
           >
             <option value="semana">Agrupar por semana</option>
             <option value="mes">Agrupar por mes</option>
@@ -141,10 +170,12 @@ export function SeguimientoTab({ alumnos, ejercicios, notify }: Props) {
             <option value="ninguna">Sin agrupar</option>
           </select>
         </div>
-        {historial.length === 0 ? (
+        {!selectedAlumnoId ? (
+          <p style={{ color: '#64748b' }}>Seleccioná un deportista para consultar su historial.</p>
+        ) : historial.length === 0 ? (
           <p style={{ color: '#64748b' }}>Sin sesiones registradas como realizadas.</p>
         ) : (
-          agruparHistorial(historial, agrupacionHist).map((grupo) => (
+          visibleHistoryGroups.map((grupo) => (
             <div key={grupo.key} style={{ marginBottom: 16 }}>
               {grupo.titulo && (
                 <div
@@ -161,7 +192,7 @@ export function SeguimientoTab({ alumnos, ejercicios, notify }: Props) {
                   }}
                 >
                   <span>{grupo.titulo}</span>
-                  <span>{grupo.sesiones.length} sesión(es)</span>
+                  <span>{sessionsPerGroup.get(grupo.key) ?? grupo.sesiones.length} sesión(es)</span>
                 </div>
               )}
               {grupo.sesiones.map((h) => (
@@ -292,6 +323,36 @@ export function SeguimientoTab({ alumnos, ejercicios, notify }: Props) {
               ))}
             </div>
           ))
+        )}
+        {selectedAlumnoId && historyPageCount > 1 && (
+          <div className="pagination">
+            <span>
+              Mostrando {(currentHistoryPage - 1) * HISTORY_PAGE_SIZE + 1}–
+              {Math.min(currentHistoryPage * HISTORY_PAGE_SIZE, sessionsForPaging.length)} de{' '}
+              {sessionsForPaging.length}
+            </span>
+            <nav aria-label="Paginación del historial de entrenamientos">
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setHistoryPage(currentHistoryPage - 1)}
+                disabled={currentHistoryPage === 1}
+              >
+                Anterior
+              </button>
+              <span aria-current="page">
+                Página {currentHistoryPage} de {historyPageCount}
+              </span>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setHistoryPage(currentHistoryPage + 1)}
+                disabled={currentHistoryPage === historyPageCount}
+              >
+                Siguiente
+              </button>
+            </nav>
+          </div>
         )}
       </div>
     </div>

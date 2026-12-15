@@ -1,6 +1,8 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { alumnoService } from '../../services/alumnoService';
 import { Deportista } from '../../types/domain';
+
+const PAGE_SIZE = 3;
 
 interface Props {
   alumnos: Deportista[];
@@ -26,6 +28,19 @@ export function AlumnosTab({
   const [editObjetivo, setEditObjetivo] = useState('');
   const [passwordId, setPasswordId] = useState<number | null>(null);
   const [newPassword, setNewPassword] = useState('');
+  const [page, setPage] = useState(1);
+  const totalPages = Math.ceil(alumnos.length / PAGE_SIZE);
+  const currentPage = Math.min(page, Math.max(totalPages, 1));
+  const visibleAlumnos = alumnos.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
+  );
+
+  useEffect(() => {
+    if (page !== currentPage) {
+      setPage(currentPage);
+    }
+  }, [currentPage, page]);
 
   async function handleCreate(e: FormEvent) {
     e.preventDefault();
@@ -41,7 +56,7 @@ export function AlumnosTab({
       setPassword('');
       setObjetivo('');
       await onReload();
-      notify('Deportista registrado y asociado correctamente (R1).');
+      notify('Deportista registrado y asociado correctamente.');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Error al registrar deportista.', true);
     }
@@ -100,7 +115,7 @@ export function AlumnosTab({
         </form>
       </div>
 
-      <div className="card">
+      <div className={`card ${totalPages > 1 ? 'paginated-list-card' : ''}`}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
           <h3 style={{ margin: 0 }}>Mis Deportistas</h3>
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, fontWeight: 500 }}>
@@ -108,7 +123,10 @@ export function AlumnosTab({
               type="checkbox"
               style={{ width: 'auto', margin: 0 }}
               checked={incluirInactivos}
-              onChange={(e) => onToggleInactivos(e.target.checked)}
+              onChange={(e) => {
+                setPage(1);
+                onToggleInactivos(e.target.checked);
+              }}
             />
             Ver desvinculados (R16)
           </label>
@@ -117,153 +135,184 @@ export function AlumnosTab({
         {alumnos.length === 0 ? (
           <p style={{ color: '#64748b' }}>No hay deportistas registrados.</p>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Deportista</th>
-                <th>Objetivo</th>
-                <th>Estado</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {alumnos.map((a) => (
-                <tr key={a.id}>
-                  <td>
-                    {editingId === a.id ? (
-                      <input
-                        value={editNombre}
-                        onChange={(e) => setEditNombre(e.target.value)}
-                        style={{ marginBottom: 0 }}
-                      />
-                    ) : (
-                      <>
-                        <strong>{a.nombre}</strong>
-                        <br />
-                        <small style={{ color: '#64748b' }}>{a.email}</small>
-                      </>
-                    )}
-                  </td>
-                  <td>
-                    {editingId === a.id ? (
-                      <input
-                        value={editObjetivo}
-                        onChange={(e) => setEditObjetivo(e.target.value)}
-                        style={{ marginBottom: 0 }}
-                      />
-                    ) : (
-                      a.objetivo
-                    )}
-                  </td>
-                  <td>
-                    <span className={`badge ${a.activo ? '' : 'inactive'}`}>
-                      {a.activo ? 'Activo' : 'Desvinculado'}
-                    </span>
-                  </td>
-                  <td style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    {editingId === a.id ? (
-                      <>
-                        <button type="button" onClick={() => handleSaveEdit(a.id)}>
-                          Guardar
-                        </button>
-                        <button
-                          type="button"
-                          className="secondary"
-                          onClick={() => setEditingId(null)}
-                        >
-                          Cancelar
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          className="secondary"
-                          onClick={() => {
-                            setEditingId(a.id);
-                            setEditNombre(a.nombre);
-                            setEditObjetivo(a.objetivo);
-                            setPasswordId(null);
-                          }}
-                        >
-                          Editar
-                        </button>
-                        {passwordId === a.id ? (
-                          <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-                            <input
-                              type="text"
-                              value={newPassword}
-                              onChange={(e) => setNewPassword(e.target.value)}
-                              placeholder="Nueva clave (mín. 6)"
-                              minLength={6}
-                              style={{ marginBottom: 0, width: 150 }}
-                            />
-                            <button type="button" onClick={() => handleCambiarPassword(a.id)}>
-                              Guardar
-                            </button>
-                            <button
-                              type="button"
-                              className="secondary"
-                              onClick={() => {
-                                setPasswordId(null);
-                                setNewPassword('');
-                              }}
-                            >
-                              Cancelar
-                            </button>
-                          </div>
-                        ) : (
+          <div className="paginated-table-container">
+            <table className="athlete-table">
+              <thead>
+                <tr>
+                  <th>Deportista</th>
+                  <th>Objetivo</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleAlumnos.map((a) => (
+                  <tr key={a.id}>
+                    <td data-label="Deportista">
+                      {editingId === a.id ? (
+                        <input
+                          value={editNombre}
+                          onChange={(e) => setEditNombre(e.target.value)}
+                          style={{ marginBottom: 0 }}
+                        />
+                      ) : (
+                        <>
+                          <strong>{a.nombre}</strong>
+                          <br />
+                          <small style={{ color: '#64748b' }}>{a.email}</small>
+                        </>
+                      )}
+                    </td>
+                    <td data-label="Objetivo">
+                      {editingId === a.id ? (
+                        <input
+                          value={editObjetivo}
+                          onChange={(e) => setEditObjetivo(e.target.value)}
+                          style={{ marginBottom: 0 }}
+                        />
+                      ) : (
+                        a.objetivo
+                      )}
+                    </td>
+                    <td data-label="Estado">
+                      <span className={`badge ${a.activo ? '' : 'inactive'}`}>
+                        {a.activo ? 'Activo' : 'Desvinculado'}
+                      </span>
+                    </td>
+                    <td data-label="Acciones" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      {editingId === a.id ? (
+                        <>
+                          <button type="button" onClick={() => handleSaveEdit(a.id)}>
+                            Guardar
+                          </button>
+                          <button
+                            type="button"
+                            className="secondary"
+                            onClick={() => setEditingId(null)}
+                          >
+                            Cancelar
+                          </button>
+                        </>
+                      ) : (
+                        <>
                           <button
                             type="button"
                             className="secondary"
                             onClick={() => {
-                              setPasswordId(a.id);
-                              setNewPassword('');
-                              setEditingId(null);
+                              setEditingId(a.id);
+                              setEditNombre(a.nombre);
+                              setEditObjetivo(a.objetivo);
+                              setPasswordId(null);
                             }}
                           >
-                            Contraseña
+                            Editar
                           </button>
-                        )}
-                        {a.activo ? (
-                          <button
-                            type="button"
-                            className="danger"
-                            onClick={async () => {
-                              try {
-                                await alumnoService.desvincular(a.id);
-                                await onReload();
-                                notify('Deportista pausado/desvinculado (su historial se conserva — R16).');
-                              } catch (err) {
-                                notify(err instanceof Error ? err.message : 'Error', true);
-                              }
-                            }}
-                          >
-                            Pausar / Desvincular
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              try {
-                                await alumnoService.reactivar(a.id);
-                                await onReload();
-                                notify('Deportista reactivado.');
-                              } catch (err) {
-                                notify(err instanceof Error ? err.message : 'Error', true);
-                              }
-                            }}
-                          >
-                            Reactivar acceso
-                          </button>
-                        )}
-                      </>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                          {passwordId === a.id ? (
+                            <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                              <input
+                                type="text"
+                                value={newPassword}
+                                onChange={(e) => setNewPassword(e.target.value)}
+                                placeholder="Nueva clave (mín. 6)"
+                                minLength={6}
+                                style={{ marginBottom: 0, width: 150 }}
+                              />
+                              <button type="button" onClick={() => handleCambiarPassword(a.id)}>
+                                Guardar
+                              </button>
+                              <button
+                                type="button"
+                                className="secondary"
+                                onClick={() => {
+                                  setPasswordId(null);
+                                  setNewPassword('');
+                                }}
+                              >
+                                Cancelar
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              className="secondary"
+                              onClick={() => {
+                                setPasswordId(a.id);
+                                setNewPassword('');
+                                setEditingId(null);
+                              }}
+                            >
+                              Contraseña
+                            </button>
+                          )}
+                          {a.activo ? (
+                            <button
+                              type="button"
+                              className="danger"
+                              onClick={async () => {
+                                try {
+                                  await alumnoService.desvincular(a.id);
+                                  await onReload();
+                                  notify('Deportista pausado/desvinculado (su historial se conserva).');
+                                } catch (err) {
+                                  notify(err instanceof Error ? err.message : 'Error', true);
+                                }
+                              }}
+                            >
+                              Pausar / Desvincular
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  await alumnoService.reactivar(a.id);
+                                  await onReload();
+                                  notify('Deportista reactivado.');
+                                } catch (err) {
+                                  notify(err instanceof Error ? err.message : 'Error', true);
+                                }
+                              }}
+                            >
+                              Reactivar acceso
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {totalPages > 1 && (
+          <div className="pagination">
+            <span>
+              Mostrando {(currentPage - 1) * PAGE_SIZE + 1}–
+              {Math.min(currentPage * PAGE_SIZE, alumnos.length)} de {alumnos.length}
+            </span>
+            <nav aria-label="Paginación de deportistas">
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setPage(currentPage - 1)}
+                disabled={currentPage === 1}
+              >
+                Anterior
+              </button>
+              <span aria-current="page">
+                Página {currentPage} de {totalPages}
+              </span>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setPage(currentPage + 1)}
+                disabled={currentPage === totalPages}
+              >
+                Siguiente
+              </button>
+            </nav>
+          </div>
         )}
       </div>
     </div>

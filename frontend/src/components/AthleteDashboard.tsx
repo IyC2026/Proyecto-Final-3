@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { entrenamientoService } from '../services/entrenamientoService';
 import {
   AdaptacionIndividual,
@@ -27,6 +27,8 @@ interface Props {
 
 type AthleteTab = 'rutina' | 'historial' | 'evolucion' | 'horarios';
 
+const HISTORY_PAGE_SIZE = 3;
+
 export function AthleteDashboard({
   perfil,
   rutinas,
@@ -40,6 +42,25 @@ export function AthleteDashboard({
   const [tab, setTab] = useState<AthleteTab>('rutina');
   const [selectedEjId, setSelectedEjId] = useState<number | ''>('');
   const [agrupacionHist, setAgrupacionHist] = useState<AgrupacionHistorial>('semana');
+  const [historyPage, setHistoryPage] = useState(1);
+  const groupedHistory = agruparHistorial(historial, agrupacionHist);
+  const sessionsForPaging = groupedHistory.flatMap((group) => group.sesiones);
+  const historyPageCount = Math.ceil(sessionsForPaging.length / HISTORY_PAGE_SIZE);
+  const currentHistoryPage = Math.min(historyPage, Math.max(historyPageCount, 1));
+  const visibleSessions = sessionsForPaging.slice(
+    (currentHistoryPage - 1) * HISTORY_PAGE_SIZE,
+    currentHistoryPage * HISTORY_PAGE_SIZE,
+  );
+  const visibleHistoryGroups = agruparHistorial(visibleSessions, agrupacionHist);
+  const sessionsPerGroup = new Map(
+    groupedHistory.map((group) => [group.key, group.sesiones.length]),
+  );
+
+  useEffect(() => {
+    if (historyPage !== currentHistoryPage) {
+      setHistoryPage(currentHistoryPage);
+    }
+  }, [currentHistoryPage, historyPage]);
 
   async function handleFilterEvolucion(ejId: number | '') {
     setSelectedEjId(ejId);
@@ -106,7 +127,10 @@ export function AthleteDashboard({
             <select
               style={{ marginBottom: 0, width: 190 }}
               value={agrupacionHist}
-              onChange={(e) => setAgrupacionHist(e.target.value as AgrupacionHistorial)}
+              onChange={(e) => {
+                setAgrupacionHist(e.target.value as AgrupacionHistorial);
+                setHistoryPage(1);
+              }}
             >
               <option value="semana">Agrupar por semana</option>
               <option value="mes">Agrupar por mes</option>
@@ -115,7 +139,7 @@ export function AthleteDashboard({
             </select>
           </div>
           {historial.length === 0 && <p style={{ color: '#64748b' }}>Aún no tenés sesiones registradas.</p>}
-          {agruparHistorial(historial, agrupacionHist).map((grupo) => (
+          {visibleHistoryGroups.map((grupo) => (
             <div key={grupo.key} style={{ marginBottom: 16 }}>
               {grupo.titulo && (
                 <div
@@ -132,7 +156,7 @@ export function AthleteDashboard({
                   }}
                 >
                   <span>{grupo.titulo}</span>
-                  <span>{grupo.sesiones.length} sesión(es)</span>
+                  <span>{sessionsPerGroup.get(grupo.key) ?? grupo.sesiones.length} sesión(es)</span>
                 </div>
               )}
               {grupo.sesiones.map((h) => (
@@ -148,6 +172,36 @@ export function AthleteDashboard({
               ))}
             </div>
           ))}
+          {historyPageCount > 1 && (
+            <div className="pagination">
+              <span>
+                Mostrando {(currentHistoryPage - 1) * HISTORY_PAGE_SIZE + 1}–
+                {Math.min(currentHistoryPage * HISTORY_PAGE_SIZE, sessionsForPaging.length)} de{' '}
+                {sessionsForPaging.length}
+              </span>
+              <nav aria-label="Paginación del historial de entrenamientos">
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => setHistoryPage(currentHistoryPage - 1)}
+                  disabled={currentHistoryPage === 1}
+                >
+                  Anterior
+                </button>
+                <span aria-current="page">
+                  Página {currentHistoryPage} de {historyPageCount}
+                </span>
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => setHistoryPage(currentHistoryPage + 1)}
+                  disabled={currentHistoryPage === historyPageCount}
+                >
+                  Siguiente
+                </button>
+              </nav>
+            </div>
+          )}
         </div>
       )}
 

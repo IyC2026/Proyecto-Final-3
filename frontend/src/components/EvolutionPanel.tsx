@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { EvolucionRutina } from '../types/domain';
 import { obtenerSemanaLunesADomingo } from '../utils/historialGrouping';
 import { CalendarioSesiones } from './CalendarioSesiones';
@@ -7,6 +8,8 @@ interface Props {
 }
 
 export function EvolutionPanel({ evolucion }: Props) {
+  const [selectedWeekKey, setSelectedWeekKey] = useState('');
+
   if (!evolucion || !evolucion.rutinaVigente) {
     return (
       <p style={{ color: '#64748b' }}>
@@ -41,11 +44,12 @@ export function EvolutionPanel({ evolucion }: Props) {
   const semanasOrdenadas = [...semanasMap.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, val]) => ({ key, ...val }));
-  const maxSemanal = Math.max(...semanasOrdenadas.map((s) => s.totalSemana), 1);
-
-  const maxVolumenPorCategoriaSemanal = Math.max(
-    ...semanasOrdenadas.flatMap((s) =>
-      volumenes.map((v) => s.porCategoria.get(v.categoria) ?? 0),
+  const semanaSeleccionada =
+    semanasOrdenadas.find((semana) => semana.key === selectedWeekKey) ??
+    semanasOrdenadas[semanasOrdenadas.length - 1];
+  const maxVolumenSemana = Math.max(
+    ...volumenes.map((volumen) =>
+      semanaSeleccionada?.porCategoria.get(volumen.categoria) ?? 0,
     ),
     1,
   );
@@ -79,73 +83,60 @@ export function EvolutionPanel({ evolucion }: Props) {
       </div>
 
       <div className="chart-box">
-        <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 10, color: '#334155' }}>
-          Volumen movido por categoría de la rutina por semana (series × reps × carga)
-        </div>
-        {semanasOrdenadas.length === 0 ? (
-          <div className="bar-chart">
-            {volumenes.map((v) => (
-              <div key={v.categoria} className="bar-item" style={{ minWidth: 96 }}>
-                <div className="bar-value">0 kg</div>
-                <div className="bar-track" style={{ width: 42 }}>
-                  <div className="bar-fill" style={{ height: '2%' }} />
-                </div>
-                <div className="bar-label">
-                  <strong>{v.categoria}</strong>
-                </div>
-              </div>
-            ))}
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 12,
+            marginBottom: 10,
+          }}
+        >
+          <div style={{ fontSize: 13, fontWeight: 600, color: '#334155' }}>
+            Volumen movido por categoría (series × reps × carga)
           </div>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, margin: 0 }}>
+            Semana
+            <select
+              style={{ width: 'auto', minWidth: 220, margin: 0 }}
+              value={semanaSeleccionada?.key ?? ''}
+              onChange={(event) => setSelectedWeekKey(event.target.value)}
+              disabled={semanasOrdenadas.length === 0}
+            >
+              {semanasOrdenadas.length === 0 ? (
+                <option value="">Sin semanas disponibles</option>
+              ) : (
+                [...semanasOrdenadas].reverse().map((semana) => (
+                  <option key={semana.key} value={semana.key}>
+                    {semana.titulo}
+                  </option>
+                ))
+              )}
+            </select>
+          </label>
+        </div>
+        {!semanaSeleccionada ? (
+          <p style={{ color: '#64748b', marginBottom: 0 }}>
+            Todavía no hay semanas con sesiones para mostrar.
+          </p>
         ) : (
-          <div
-            style={{
-              display: 'flex',
-              gap: 14,
-              overflowX: 'auto',
-              paddingBottom: 4,
-              alignItems: 'stretch',
-            }}
-          >
-            {semanasOrdenadas.map((sem, idx) => (
-              <div
-                key={sem.key}
-                style={{
-                  flex: '1 1 260px',
-                  minWidth: 240,
-                  border: '1px solid rgba(148, 163, 184, 0.22)',
-                  borderRadius: 10,
-                  padding: '10px 12px',
-                  background: 'rgba(15, 23, 42, 0.25)',
-                }}
-              >
-                <div style={{ marginBottom: 8 }}>
-                  <div style={{ fontSize: 13, fontWeight: 700 }}>Semana {idx + 1}</div>
-                  <div style={{ fontSize: 11, color: '#94a3b8' }}>{sem.titulo}</div>
+          <div className="volume-category-chart">
+            {volumenes.map((v) => {
+              const vol = semanaSeleccionada.porCategoria.get(v.categoria) ?? 0;
+              const pct = vol > 0 ? Math.round((vol / maxVolumenSemana) * 100) : 0;
+              return (
+                <div key={v.categoria} className="volume-category-item">
+                  <div className="volume-category-heading">
+                    <strong>{v.categoria}</strong>
+                    <span>{vol.toLocaleString()} kg</span>
+                  </div>
+                  <div className="volume-category-track">
+                    <div className="volume-category-fill" style={{ width: `${pct}%` }} />
+                  </div>
                 </div>
-                <div className="bar-chart">
-                  {volumenes.map((v) => {
-                    const vol = sem.porCategoria.get(v.categoria) ?? 0;
-                    const pct =
-                      vol > 0
-                        ? Math.max(8, Math.round((vol / maxVolumenPorCategoriaSemanal) * 100))
-                        : 2;
-                    return (
-                      <div key={v.categoria} className="bar-item" style={{ minWidth: 72 }}>
-                        <div className="bar-value" style={{ fontSize: 11 }}>
-                          {vol.toLocaleString()} kg
-                        </div>
-                        <div className="bar-track" style={{ width: 34 }}>
-                          <div className="bar-fill" style={{ height: `${pct}%` }} />
-                        </div>
-                        <div className="bar-label" style={{ fontSize: 11 }}>
-                          <strong>{v.categoria}</strong>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
@@ -159,33 +150,6 @@ export function EvolutionPanel({ evolucion }: Props) {
         </p>
       ) : (
         <>
-          <div className="chart-box">
-            <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 10, color: '#334155' }}>
-              Volumen semanal total movido en la rutina
-            </div>
-            <div className="bar-chart">
-              {semanasOrdenadas.map((s, idx) => {
-                const pct =
-                  s.totalSemana > 0
-                    ? Math.max(8, Math.round((s.totalSemana / maxSemanal) * 100))
-                    : 2;
-                return (
-                  <div key={s.key} className="bar-item" style={{ minWidth: 110 }}>
-                    <div className="bar-value">{s.totalSemana.toLocaleString()} kg</div>
-                    <div className="bar-track" style={{ width: 42 }}>
-                      <div className="bar-fill" style={{ height: `${pct}%` }} />
-                    </div>
-                    <div className="bar-label">
-                      <strong>Sem {idx + 1}</strong>
-                      <br />
-                      <span>{s.titulo}</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
           <table>
             <thead>
               <tr>

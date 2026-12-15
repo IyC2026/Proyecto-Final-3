@@ -15,7 +15,12 @@ export function obtenerSemanaLunesADomingo(fecha: Date): { key: string; titulo: 
   const domingo = new Date(lunes);
   domingo.setDate(lunes.getDate() + 6);
   const key = `${lunes.getFullYear()}-${String(lunes.getMonth() + 1).padStart(2, '0')}-${String(lunes.getDate()).padStart(2, '0')}`;
-  const titulo = `Lun ${lunes.toLocaleDateString()} al Dom ${domingo.toLocaleDateString()}`;
+  const dateFormat: Intl.DateTimeFormatOptions = {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  };
+  const titulo = `Lun ${lunes.toLocaleDateString('es-AR', dateFormat)} al Dom ${domingo.toLocaleDateString('es-AR', dateFormat)}`;
   return { key, titulo };
 }
 
