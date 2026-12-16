@@ -40,7 +40,7 @@ export class CrearDeportistaUseCase {
       );
     }
 
-    let entrenadorId = await EntrenadorResolverHelper.resolverEntrenadorId(
+    const entrenadorId = await EntrenadorResolverHelper.resolverEntrenadorId(
       trainer.id,
       trainer.rol,
       this.usuarioRepo,

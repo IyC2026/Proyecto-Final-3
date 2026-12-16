@@ -10,6 +10,7 @@ import { USUARIO_REPOSITORY } from '../domain/usuario.domain';
 import { AuthController } from './controllers/auth.controller';
 import { UsuarioOrmEntity } from './persistence/usuario.orm-entity';
 import { UsuarioTypeOrmRepository } from './persistence/usuario.typeorm-repository';
+import { LoginValidator } from './validators/login.validator';
 import { UsuarioValidator } from './validators/usuario.validator';
 
 @Module({
@@ -19,6 +20,7 @@ import { UsuarioValidator } from './validators/usuario.validator';
     // Queries
     UsuarioQueryService,
     // Validators
+    LoginValidator,
     UsuarioValidator,
     // Use Cases
     LoginUseCase,
