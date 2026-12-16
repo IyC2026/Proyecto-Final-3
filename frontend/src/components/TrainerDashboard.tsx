@@ -121,7 +121,9 @@ export function TrainerDashboard({
         />
       )}
 
-      {tab === 'seguimiento' && <SeguimientoTab deportistas={todosDeportistas} notify={notify} />}
+      {tab === 'seguimiento' && (
+        <SeguimientoTab deportistas={todosDeportistas} ejercicios={ejercicios} notify={notify} />
+      )}
 
       {tab === 'horarios' && (
         <HorariosTab horarios={horarios} onReload={onReload} notify={notify} />

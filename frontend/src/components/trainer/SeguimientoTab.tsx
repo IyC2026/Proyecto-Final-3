@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { entrenamientoService } from '../../services/entrenamientoService';
 import { rutinaService } from '../../services/rutinaService';
 import {
   AdaptacionIndividual,
   Deportista,
+  Ejercicio,
+  EjercicioPlanificado,
   EntrenamientoRealizado,
   EvolucionRutina,
-  RegistroEjercicioInput,
 } from '../../types/domain';
 import { EvolutionPanel } from '../EvolutionPanel';
 import { HistorialRegistrosPorDia } from '../HistorialRegistrosPorDia';
@@ -14,16 +15,17 @@ import type { AgrupacionHistorial } from '../../utils/historialGrouping';
 import { Pagination } from '../Pagination';
 import { useGroupedHistoryPagination } from '../../hooks/useGroupedHistoryPagination';
 import { AutocompleteField } from './AutocompleteField';
-import { CorreccionSesionForm } from './seguimiento/CorreccionSesionForm';
+import { CorreccionSesionForm, type RegistroEditable } from './seguimiento/CorreccionSesionForm';
 
 interface Props {
   deportistas: Deportista[];
+  ejercicios: Ejercicio[];
   notify: (msg: string, isError?: boolean) => void;
 }
 
 const HISTORY_PAGE_SIZE = 3;
 
-export function SeguimientoTab({ deportistas, notify }: Props) {
+export function SeguimientoTab({ deportistas, ejercicios, notify }: Props) {
   const [selectedDeportistaId, setSelectedDeportistaId] = useState<number>(0);
   const [adaptaciones, setAdaptaciones] = useState<AdaptacionIndividual[]>([]);
   const [historial, setHistorial] = useState<EntrenamientoRealizado[]>([]);
@@ -38,7 +40,14 @@ export function SeguimientoTab({ deportistas, notify }: Props) {
   // Edición de un registro de entrenamiento pasado (CU7)
   const [editingSesionId, setEditingSesionId] = useState<number | null>(null);
   const [editObs, setEditObs] = useState('');
-  const [editRegistros, setEditRegistros] = useState<RegistroEjercicioInput[]>([]);
+  const [editRegistros, setEditRegistros] = useState<RegistroEditable[]>([]);
+  const nextLocalIdRef = useRef(1);
+
+  const generarLocalId = () => {
+    const id = nextLocalIdRef.current;
+    nextLocalIdRef.current += 1;
+    return id;
+  };
 
   const cargarTodo = useCallback(
     async (depId: number) => {
@@ -68,7 +77,9 @@ export function SeguimientoTab({ deportistas, notify }: Props) {
     setEditObs(h.observaciones);
     setEditRegistros(
       h.registros.map((r) => ({
+        localId: generarLocalId(),
         ejercicioId: r.ejercicioId,
+        ejercicioNombre: r.ejercicioNombre,
         dia: r.dia,
         orden: r.orden,
         seriesRealizadas: r.seriesRealizadas,
@@ -79,17 +90,75 @@ export function SeguimientoTab({ deportistas, notify }: Props) {
         completado: r.completado,
         esExtra: r.esExtra,
         molestias: r.molestias,
+        esNuevo: false,
       })),
     );
   }
 
-  function actualizarRegistro(index: number, patch: Partial<RegistroEjercicioInput>) {
+  function actualizarRegistro(index: number, patch: Partial<RegistroEditable>) {
     setEditRegistros((prev) =>
       prev.map((registro, i) => (i === index ? { ...registro, ...patch } : registro)),
     );
   }
 
+  function agregarEjercicioCatalogo() {
+    setEditRegistros((prev) => [
+      ...prev,
+      {
+        localId: generarLocalId(),
+        ejercicioId: 0,
+        ejercicioNombre: '',
+        dia: 'Extra',
+        orden: 999,
+        seriesRealizadas: 3,
+        repeticionesRealizadas: 10,
+        cargaUtilizada: 0,
+        unidadCarga: 'kg',
+        cargaObjetivoPlanificada: null,
+        completado: true,
+        esExtra: true,
+        molestias: '',
+        esNuevo: true,
+      },
+    ]);
+  }
+
+  function agregarEjercicioRutina(planificado: EjercicioPlanificado) {
+    setEditRegistros((prev) => [
+      ...prev,
+      {
+        localId: generarLocalId(),
+        ejercicioId: planificado.ejercicioId,
+        ejercicioNombre: planificado.ejercicioNombre,
+        dia: planificado.dia || 'Día 1',
+        orden: planificado.orden,
+        seriesRealizadas: planificado.series,
+        repeticionesRealizadas: planificado.repeticiones,
+        cargaUtilizada: planificado.cargaObjetivo ?? 0,
+        unidadCarga: planificado.unidadCarga || 'kg',
+        cargaObjetivoPlanificada: planificado.cargaObjetivo ?? null,
+        completado: true,
+        esExtra: false,
+        molestias: '',
+        esNuevo: false,
+      },
+    ]);
+  }
+
+  function eliminarRegistro(index: number) {
+    setEditRegistros((prev) => prev.filter((_, i) => i !== index));
+  }
+
   async function guardarEdicion(id: number) {
+    if (editRegistros.length === 0) {
+      notify('La sesión debe tener al menos un ejercicio registrado.', true);
+      return;
+    }
+    if (editRegistros.some((registro) => !registro.ejercicioId || registro.ejercicioId <= 0)) {
+      notify('Seleccioná un ejercicio en cada fila agregada antes de guardar.', true);
+      return;
+    }
+
     try {
       await entrenamientoService.actualizar(id, {
         observaciones: editObs,
@@ -199,49 +268,65 @@ export function SeguimientoTab({ deportistas, notify }: Props) {
                   <span>{sessionsPerGroup.get(grupo.key) ?? grupo.sesiones.length} sesión(es)</span>
                 </div>
               )}
-              {grupo.sesiones.map((h) => (
-                <div
-                  key={h.id}
-                  style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: 14, marginBottom: 14 }}
-                >
+              {grupo.sesiones.map((h) => {
+                const adaptacionSesion = adaptaciones.find((a) => a.rutinaBaseId === h.rutinaId);
+                return (
                   <div
+                    key={h.id}
                     style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: 8,
+                      borderBottom: '1px solid #e2e8f0',
+                      paddingBottom: 14,
+                      marginBottom: 14,
                     }}
                   >
-                    <div>
-                      <strong>{new Date(h.fecha).toLocaleDateString()}</strong> —{' '}
-                      {h.rutinaNombre || 'Sesión libre'}
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: 8,
+                      }}
+                    >
+                      <div>
+                        <strong>{new Date(h.fecha).toLocaleDateString()}</strong> —{' '}
+                        {h.rutinaNombre || 'Sesión libre'}
+                      </div>
+                      {editingSesionId !== h.id && (
+                        <button
+                          type="button"
+                          className="secondary"
+                          onClick={() => iniciarEdicion(h)}
+                        >
+                          Corregir registro
+                        </button>
+                      )}
                     </div>
-                    {editingSesionId !== h.id && (
-                      <button type="button" className="secondary" onClick={() => iniciarEdicion(h)}>
-                        Corregir registro
-                      </button>
+
+                    {editingSesionId === h.id ? (
+                      <CorreccionSesionForm
+                        observaciones={editObs}
+                        registros={editRegistros}
+                        ejercicios={ejercicios}
+                        ejerciciosRutina={adaptacionSesion?.ejercicios}
+                        onObservacionesChange={setEditObs}
+                        onRegistroChange={actualizarRegistro}
+                        onAgregarEjercicioCatalogo={agregarEjercicioCatalogo}
+                        onAgregarEjercicioRutina={agregarEjercicioRutina}
+                        onEliminarRegistro={eliminarRegistro}
+                        onGuardar={() => guardarEdicion(h.id)}
+                        onCancelar={() => setEditingSesionId(null)}
+                      />
+                    ) : (
+                      <>
+                        {h.observaciones && (
+                          <p style={{ margin: '4px 0', color: '#475569' }}>{h.observaciones}</p>
+                        )}
+                        <HistorialRegistrosPorDia registros={h.registros} />
+                      </>
                     )}
                   </div>
-
-                  {editingSesionId === h.id ? (
-                    <CorreccionSesionForm
-                      observaciones={editObs}
-                      registros={editRegistros}
-                      onObservacionesChange={setEditObs}
-                      onRegistroChange={actualizarRegistro}
-                      onGuardar={() => guardarEdicion(h.id)}
-                      onCancelar={() => setEditingSesionId(null)}
-                    />
-                  ) : (
-                    <>
-                      {h.observaciones && (
-                        <p style={{ margin: '4px 0', color: '#475569' }}>{h.observaciones}</p>
-                      )}
-                      <HistorialRegistrosPorDia registros={h.registros} />
-                    </>
-                  )}
-                </div>
-              ))}
+                );
+              })}
             </div>
           ))
         )}
