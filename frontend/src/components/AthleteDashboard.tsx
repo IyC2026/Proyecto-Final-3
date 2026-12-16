@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   AdaptacionIndividual,
   Deportista,
@@ -11,6 +11,8 @@ import { CalendarioHorarios } from './CalendarioHorarios';
 import { HistorialRegistrosPorDia } from './HistorialRegistrosPorDia';
 import { RutinaTablaPorDias } from './RutinaTablaPorDias';
 import { AgrupacionHistorial, agruparHistorial } from '../utils/historialGrouping';
+import { Pagination } from './Pagination';
+import { usePagination } from '../hooks/usePagination';
 
 interface Props {
   perfil: Deportista | null;
@@ -35,25 +37,13 @@ export function AthleteDashboard({
 }: Props) {
   const [tab, setTab] = useState<AthleteTab>('rutina');
   const [agrupacionHist, setAgrupacionHist] = useState<AgrupacionHistorial>('semana');
-  const [historyPage, setHistoryPage] = useState(1);
   const groupedHistory = agruparHistorial(historial, agrupacionHist);
   const sessionsForPaging = groupedHistory.flatMap((group) => group.sesiones);
-  const historyPageCount = Math.ceil(sessionsForPaging.length / HISTORY_PAGE_SIZE);
-  const currentHistoryPage = Math.min(historyPage, Math.max(historyPageCount, 1));
-  const visibleSessions = sessionsForPaging.slice(
-    (currentHistoryPage - 1) * HISTORY_PAGE_SIZE,
-    currentHistoryPage * HISTORY_PAGE_SIZE,
-  );
-  const visibleHistoryGroups = agruparHistorial(visibleSessions, agrupacionHist);
+  const pagination = usePagination(sessionsForPaging, HISTORY_PAGE_SIZE);
+  const visibleHistoryGroups = agruparHistorial(pagination.items, agrupacionHist);
   const sessionsPerGroup = new Map(
     groupedHistory.map((group) => [group.key, group.sesiones.length]),
   );
-
-  useEffect(() => {
-    if (historyPage !== currentHistoryPage) {
-      setHistoryPage(currentHistoryPage);
-    }
-  }, [currentHistoryPage, historyPage]);
 
   return (
     <>
@@ -123,7 +113,7 @@ export function AthleteDashboard({
               value={agrupacionHist}
               onChange={(e) => {
                 setAgrupacionHist(e.target.value as AgrupacionHistorial);
-                setHistoryPage(1);
+                pagination.setPage(1);
               }}
             >
               <option value="semana">Agrupar por semana</option>
@@ -170,36 +160,14 @@ export function AthleteDashboard({
               ))}
             </div>
           ))}
-          {historyPageCount > 1 && (
-            <div className="pagination">
-              <span>
-                Mostrando {(currentHistoryPage - 1) * HISTORY_PAGE_SIZE + 1}–
-                {Math.min(currentHistoryPage * HISTORY_PAGE_SIZE, sessionsForPaging.length)} de{' '}
-                {sessionsForPaging.length}
-              </span>
-              <nav aria-label="Paginación del historial de entrenamientos">
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() => setHistoryPage(currentHistoryPage - 1)}
-                  disabled={currentHistoryPage === 1}
-                >
-                  Anterior
-                </button>
-                <span aria-current="page">
-                  Página {currentHistoryPage} de {historyPageCount}
-                </span>
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() => setHistoryPage(currentHistoryPage + 1)}
-                  disabled={currentHistoryPage === historyPageCount}
-                >
-                  Siguiente
-                </button>
-              </nav>
-            </div>
-          )}
+          <Pagination
+            currentPage={pagination.currentPage}
+            totalPages={pagination.totalPages}
+            totalItems={sessionsForPaging.length}
+            pageSize={HISTORY_PAGE_SIZE}
+            ariaLabel="Paginación del historial de entrenamientos"
+            onPageChange={pagination.setPage}
+          />
         </div>
       )}
 
