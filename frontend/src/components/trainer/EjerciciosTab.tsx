@@ -1,31 +1,100 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { ejercicioService } from '../../services/ejercicioService';
-import { Ejercicio } from '../../types/domain';
+import { CategoriaEjercicio, Ejercicio } from '../../types/domain';
+import { CategoriasEjercicioPanel } from './ejercicios/CategoriasEjercicioPanel';
+import { EjercicioCatalogo } from './ejercicios/EjercicioCatalogo';
 
 interface Props {
   ejercicios: Ejercicio[];
+  categorias: CategoriaEjercicio[];
   onReload: () => Promise<void>;
   notify: (msg: string, isError?: boolean) => void;
 }
 
-export function EjerciciosTab({ ejercicios, onReload, notify }: Props) {
+export function EjerciciosTab({ ejercicios, categorias, onReload, notify }: Props) {
   const [nombre, setNombre] = useState('');
-  const [grupo, setGrupo] = useState('Piernas');
+  const [grupo, setGrupo] = useState<string>('');
   const [descripcion, setDescripcion] = useState('');
-  const [filtro, setFiltro] = useState('');
+
+  const [nuevaCategoria, setNuevaCategoria] = useState('');
+  const [verCatEliminadas, setVerCatEliminadas] = useState(false);
+  const [todasCategorias, setTodasCategorias] = useState<CategoriaEjercicio[]>(categorias);
+
+  const [verEjEliminados, setVerEjEliminados] = useState(false);
+  const [todosEjercicios, setTodosEjercicios] = useState<Ejercicio[]>(ejercicios);
 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editNombre, setEditNombre] = useState('');
   const [editGrupo, setEditGrupo] = useState('');
   const [editDesc, setEditDesc] = useState('');
 
-  const filtrados = ejercicios.filter(
-    (e) =>
-      e.nombre.toLowerCase().includes(filtro.toLowerCase()) ||
-      e.grupoMuscular.toLowerCase().includes(filtro.toLowerCase()),
-  );
+  useEffect(() => {
+    if (!grupo && categorias.length > 0) {
+      setGrupo(categorias[0].nombre);
+    } else if (grupo && categorias.length > 0 && !categorias.some((c) => c.nombre === grupo)) {
+      setGrupo(categorias[0].nombre);
+    }
+  }, [categorias, grupo]);
 
-  async function handleCreate(e: FormEvent) {
+  useEffect(() => {
+    if (verCatEliminadas) {
+      ejercicioService
+        .listarCategorias(true)
+        .then(setTodasCategorias)
+        .catch(() => {});
+    } else {
+      setTodasCategorias(categorias);
+    }
+  }, [verCatEliminadas, categorias]);
+
+  useEffect(() => {
+    if (verEjEliminados) {
+      ejercicioService
+        .listar(true)
+        .then(setTodosEjercicios)
+        .catch(() => {});
+    } else {
+      setTodosEjercicios(ejercicios);
+    }
+  }, [verEjEliminados, ejercicios]);
+
+  const listaEjerciciosBase = verEjEliminados ? todosEjercicios : ejercicios;
+  const listaCategoriasBase = verCatEliminadas ? todasCategorias : categorias;
+
+  async function handleCreateCategoria(e: FormEvent) {
+    e.preventDefault();
+    try {
+      const creada = await ejercicioService.crearCategoria(nuevaCategoria);
+      setNuevaCategoria('');
+      await onReload();
+      setGrupo(creada.nombre);
+      notify(`Categoría "${creada.nombre}" disponible en el desplegable.`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Error al crear categoría.', true);
+    }
+  }
+
+  async function handleDeleteCategoria(cat: CategoriaEjercicio) {
+    try {
+      await ejercicioService.eliminarCategoria(cat.id);
+      await onReload();
+      notify(`Categoría "${cat.nombre}" dada de baja (soft delete).`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Error al eliminar categoría.', true);
+    }
+  }
+
+  async function handleReactivarCategoria(cat: CategoriaEjercicio) {
+    try {
+      await ejercicioService.reactivarCategoria(cat.id);
+      await onReload();
+      notify(`Categoría "${cat.nombre}" reactivada.`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Error al reactivar categoría.', true);
+    }
+  }
+
+  async function handleCreateEjercicio(e: FormEvent) {
     e.preventDefault();
     try {
       await ejercicioService.crear(nombre, descripcion, grupo);
@@ -49,111 +118,93 @@ export function EjerciciosTab({ ejercicios, onReload, notify }: Props) {
     }
   }
 
+  async function handleDeleteEjercicio(ej: Ejercicio) {
+    try {
+      await ejercicioService.eliminar(ej.id);
+      await onReload();
+      notify(`Ejercicio "${ej.nombre}" eliminado del catálogo (soft delete).`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Error al eliminar ejercicio.', true);
+    }
+  }
+
+  async function handleReactivarEjercicio(ej: Ejercicio) {
+    try {
+      await ejercicioService.reactivar(ej.id);
+      await onReload();
+      notify(`Ejercicio "${ej.nombre}" reactivado.`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Error al reactivar ejercicio.', true);
+    }
+  }
+
   return (
     <div className="grid">
-      <div className="card">
-        <h3>Nuevo Ejercicio</h3>
-        <form onSubmit={handleCreate}>
-          <label>Nombre</label>
-          <input value={nombre} onChange={(e) => setNombre(e.target.value)} required />
-          <label>Grupo Muscular</label>
-          <input value={grupo} onChange={(e) => setGrupo(e.target.value)} required />
-          <label>Descripción</label>
-          <textarea value={descripcion} onChange={(e) => setDescripcion(e.target.value)} rows={3} />
-          <button type="submit">Crear ejercicio</button>
-        </form>
+      <div>
+        <div className="card">
+          <h3>Nuevo Ejercicio</h3>
+          <form onSubmit={handleCreateEjercicio}>
+            <label>Nombre</label>
+            <input value={nombre} onChange={(e) => setNombre(e.target.value)} required />
+
+            <label>Categoría / Grupo Muscular</label>
+            <select value={grupo} onChange={(e) => setGrupo(e.target.value)} required>
+              {categorias.map((cat) => (
+                <option key={cat.id} value={cat.nombre}>
+                  {cat.nombre}
+                </option>
+              ))}
+            </select>
+
+            <label>Descripción</label>
+            <textarea
+              value={descripcion}
+              onChange={(e) => setDescripcion(e.target.value)}
+              rows={3}
+            />
+            <button type="submit" disabled={categorias.length === 0}>
+              Crear ejercicio
+            </button>
+          </form>
+        </div>
+
+        <CategoriasEjercicioPanel
+          categorias={listaCategoriasBase}
+          verEliminadas={verCatEliminadas}
+          nuevaCategoria={nuevaCategoria}
+          onVerEliminadasChange={setVerCatEliminadas}
+          onNuevaCategoriaChange={setNuevaCategoria}
+          onSubmit={handleCreateCategoria}
+          onEliminar={handleDeleteCategoria}
+          onReactivar={handleReactivarCategoria}
+        />
       </div>
 
-      <div className="card">
-        <h3>Catálogo de Ejercicios</h3>
-        <input
-          placeholder="Buscar por nombre o grupo muscular..."
-          value={filtro}
-          onChange={(e) => setFiltro(e.target.value)}
-        />
-        <table>
-          <thead>
-            <tr>
-              <th>Nombre</th>
-              <th>Grupo</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtrados.map((ej) => (
-              <tr key={ej.id}>
-                <td>
-                  {editingId === ej.id ? (
-                    <>
-                      <input
-                        value={editNombre}
-                        onChange={(e) => setEditNombre(e.target.value)}
-                        style={{ marginBottom: 4 }}
-                      />
-                      <input
-                        value={editDesc}
-                        onChange={(e) => setEditDesc(e.target.value)}
-                        placeholder="Descripción"
-                        style={{ marginBottom: 0 }}
-                      />
-                    </>
-                  ) : (
-                    <>
-                      <strong>{ej.nombre}</strong>
-                      {ej.descripcion && (
-                        <>
-                          <br />
-                          <small style={{ color: '#64748b' }}>{ej.descripcion}</small>
-                        </>
-                      )}
-                    </>
-                  )}
-                </td>
-                <td>
-                  {editingId === ej.id ? (
-                    <input
-                      value={editGrupo}
-                      onChange={(e) => setEditGrupo(e.target.value)}
-                      style={{ marginBottom: 0 }}
-                    />
-                  ) : (
-                    <span className="badge">{ej.grupoMuscular}</span>
-                  )}
-                </td>
-                <td>
-                  {editingId === ej.id ? (
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <button type="button" onClick={() => handleSaveEdit(ej.id)}>
-                        Guardar
-                      </button>
-                      <button
-                        type="button"
-                        className="secondary"
-                        onClick={() => setEditingId(null)}
-                      >
-                        Cancelar
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      className="secondary"
-                      onClick={() => {
-                        setEditingId(ej.id);
-                        setEditNombre(ej.nombre);
-                        setEditGrupo(ej.grupoMuscular);
-                        setEditDesc(ej.descripcion);
-                      }}
-                    >
-                      Editar
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <EjercicioCatalogo
+        ejercicios={listaEjerciciosBase}
+        categorias={categorias}
+        verEliminados={verEjEliminados}
+        onVerEliminadosChange={setVerEjEliminados}
+        editor={{
+          id: editingId,
+          nombre: editNombre,
+          grupo: editGrupo,
+          descripcion: editDesc,
+          onStart: (ejercicio) => {
+            setEditingId(ejercicio.id);
+            setEditNombre(ejercicio.nombre);
+            setEditGrupo(ejercicio.grupoMuscular);
+            setEditDesc(ejercicio.descripcion);
+          },
+          onNombreChange: setEditNombre,
+          onGrupoChange: setEditGrupo,
+          onDescripcionChange: setEditDesc,
+          onSave: handleSaveEdit,
+          onCancel: () => setEditingId(null),
+        }}
+        onEliminar={handleDeleteEjercicio}
+        onReactivar={handleReactivarEjercicio}
+      />
     </div>
   );
 }

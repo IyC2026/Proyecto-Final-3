@@ -3,7 +3,7 @@ import { ApiError, tokenStorage } from './api/httpClient';
 import { AthleteDashboard } from './components/AthleteDashboard';
 import { LoginView } from './components/LoginView';
 import { TrainerDashboard } from './components/TrainerDashboard';
-import { alumnoService } from './services/alumnoService';
+import { deportistaService } from './services/deportistaService';
 import { ejercicioService } from './services/ejercicioService';
 import { entrenamientoService } from './services/entrenamientoService';
 import { horarioService } from './services/horarioService';
@@ -11,11 +11,12 @@ import { rutinaService } from './services/rutinaService';
 import { usuarioService } from './services/usuarioService';
 import {
   AdaptacionIndividual,
+  CategoriaEjercicio,
   Deportista,
   Ejercicio,
   EntrenamientoRealizado,
+  EvolucionRutina,
   HorarioTrabajo,
-  PuntoEvolucion,
   Rutina,
   Usuario,
 } from './types/domain';
@@ -28,9 +29,10 @@ export function App() {
   const [loading, setLoading] = useState(false);
 
   const [incluirInactivos, setIncluirInactivos] = useState(false);
-  const [alumnos, setAlumnos] = useState<Deportista[]>([]);
-  const [todosAlumnos, setTodosAlumnos] = useState<Deportista[]>([]);
+  const [deportistas, setDeportistas] = useState<Deportista[]>([]);
+  const [todosDeportistas, setTodosDeportistas] = useState<Deportista[]>([]);
   const [ejercicios, setEjercicios] = useState<Ejercicio[]>([]);
+  const [categorias, setCategorias] = useState<CategoriaEjercicio[]>([]);
   const [rutinas, setRutinas] = useState<Rutina[]>([]);
   const [horarios, setHorarios] = useState<HorarioTrabajo[]>([]);
 
@@ -38,7 +40,7 @@ export function App() {
   const [miPerfil, setMiPerfil] = useState<Deportista | null>(null);
   const [misRutinas, setMisRutinas] = useState<AdaptacionIndividual[]>([]);
   const [historial, setHistorial] = useState<EntrenamientoRealizado[]>([]);
-  const [evolucion, setEvolucion] = useState<PuntoEvolucion[]>([]);
+  const [evolucion, setEvolucion] = useState<EvolucionRutina | null>(null);
 
   const notify = useCallback((msg: string, isError = false) => {
     if (isError) {
@@ -56,21 +58,26 @@ export function App() {
       setLoading(true);
       setConnectionError(false);
       try {
-        const [ejs, hors] = await Promise.all([ejercicioService.listar(), horarioService.listar()]);
+        const [ejs, cats, hors] = await Promise.all([
+          ejercicioService.listar(),
+          ejercicioService.listarCategorias(),
+          horarioService.listar(),
+        ]);
         setEjercicios(ejs);
+        setCategorias(cats);
         setHorarios(hors);
 
         if (u.rol === 'PERSONAL_TRAINER' || u.rol === 'ADMIN') {
-          const [alsVisibles, alsTodos, ruts] = await Promise.all([
-            alumnoService.listar(mostrarInactivos),
-            alumnoService.listar(true),
+          const [deportistasVisibles, deportistasTodos, ruts] = await Promise.all([
+            deportistaService.listar(mostrarInactivos),
+            deportistaService.listar(true),
             rutinaService.listar(),
           ]);
-          setAlumnos(alsVisibles);
-          setTodosAlumnos(alsTodos);
+          setDeportistas(deportistasVisibles);
+          setTodosDeportistas(deportistasTodos);
           setRutinas(ruts);
         } else {
-          const perfil = await alumnoService.miPerfil();
+          const perfil = await deportistaService.miPerfil();
           setMiPerfil(perfil);
           const [ruts, hist, evo] = await Promise.all([
             rutinaService.listarPorDeportista(perfil.id),
@@ -141,7 +148,10 @@ export function App() {
 
       <main className="container">
         {error && (
-          <div className="alert error" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div
+            className="alert error"
+            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+          >
             <span>{error}</span>
             {connectionError && (
               <button
@@ -163,16 +173,16 @@ export function App() {
             rutinas={misRutinas}
             historial={historial}
             evolucion={evolucion}
-            ejercicios={ejercicios}
             horarios={horarios}
-            onUpdateEvolucion={setEvolucion}
             notify={notify}
           />
         ) : (
           <TrainerDashboard
-            alumnos={alumnos}
-            todosAlumnos={todosAlumnos}
+            userRol={user.rol}
+            deportistas={deportistas}
+            todosDeportistas={todosDeportistas}
             ejercicios={ejercicios}
+            categorias={categorias}
             rutinas={rutinas}
             horarios={horarios}
             incluirInactivos={incluirInactivos}

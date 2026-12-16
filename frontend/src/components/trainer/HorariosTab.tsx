@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react';
 import { horarioService } from '../../services/horarioService';
 import { HorarioTrabajo } from '../../types/domain';
+import { CalendarioHorarios } from '../CalendarioHorarios';
 
 interface Props {
   horarios: HorarioTrabajo[];
@@ -29,84 +30,92 @@ export function HorariosTab({ horarios, onReload, notify }: Props) {
   }
 
   return (
-    <div className="grid">
-      <div className="card">
-        <h3>Agregar Disponibilidad Horaria</h3>
-        <p style={{ fontSize: 13, color: '#64748b', marginTop: 0 }}>
-          Organizá tus franjas de trabajo (sin sistema de reservas).
-        </p>
-        <form onSubmit={handleSubmit}>
-          <label>Día de la semana</label>
-          <select value={dia} onChange={(e) => setDia(e.target.value)}>
-            {DIAS.map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </select>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <div style={{ flex: 1 }}>
-              <label>Hora inicio (HH:MM)</label>
-              <input value={inicio} onChange={(e) => setInicio(e.target.value)} required />
+    <>
+      <div className="grid">
+        <div className="card">
+          <h3>Agregar Disponibilidad Horaria</h3>
+          <p style={{ fontSize: 13, color: '#64748b', marginTop: 0 }}>
+            Organizá tus franjas de trabajo (sin sistema de reservas).
+          </p>
+          <form onSubmit={handleSubmit}>
+            <label>Día de la semana</label>
+            <select value={dia} onChange={(e) => setDia(e.target.value)}>
+              {DIAS.map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </select>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <div style={{ flex: 1 }}>
+                <label>Hora inicio (HH:MM)</label>
+                <input value={inicio} onChange={(e) => setInicio(e.target.value)} required />
+              </div>
+              <div style={{ flex: 1 }}>
+                <label>Hora fin (HH:MM)</label>
+                <input value={fin} onChange={(e) => setFin(e.target.value)} required />
+              </div>
             </div>
-            <div style={{ flex: 1 }}>
-              <label>Hora fin (HH:MM)</label>
-              <input value={fin} onChange={(e) => setFin(e.target.value)} required />
-            </div>
-          </div>
-          <label>Notas</label>
-          <input value={notas} onChange={(e) => setNotas(e.target.value)} placeholder="Ej. Turno mañana" />
-          <button type="submit">Agregar bloque</button>
-        </form>
+            <label>Notas</label>
+            <input
+              value={notas}
+              onChange={(e) => setNotas(e.target.value)}
+              placeholder="Ej. Turno mañana"
+            />
+            <button type="submit">Agregar bloque</button>
+          </form>
+        </div>
+
+        <div className="card">
+          <h3>Mis Horarios de Trabajo</h3>
+          {horarios.length === 0 ? (
+            <p style={{ color: '#64748b' }}>No hay bloques cargados.</p>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>Día</th>
+                  <th>Franja</th>
+                  <th>Notas</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {horarios.map((h) => (
+                  <tr key={h.id}>
+                    <td>
+                      <strong>{h.diaSemana}</strong>
+                    </td>
+                    <td>
+                      {h.horaInicio} - {h.horaFin}
+                    </td>
+                    <td>{h.notas}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="danger"
+                        onClick={async () => {
+                          try {
+                            await horarioService.eliminar(h.id);
+                            await onReload();
+                            notify('Bloque eliminado.');
+                          } catch (err) {
+                            notify(err instanceof Error ? err.message : 'Error', true);
+                          }
+                        }}
+                      >
+                        Quitar
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
       </div>
 
-      <div className="card">
-        <h3>Mis Horarios de Trabajo</h3>
-        {horarios.length === 0 ? (
-          <p style={{ color: '#64748b' }}>No hay bloques cargados.</p>
-        ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Día</th>
-                <th>Franja</th>
-                <th>Notas</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {horarios.map((h) => (
-                <tr key={h.id}>
-                  <td>
-                    <strong>{h.diaSemana}</strong>
-                  </td>
-                  <td>
-                    {h.horaInicio} - {h.horaFin}
-                  </td>
-                  <td>{h.notas}</td>
-                  <td>
-                    <button
-                      type="button"
-                      className="danger"
-                      onClick={async () => {
-                        try {
-                          await horarioService.eliminar(h.id);
-                          await onReload();
-                          notify('Bloque eliminado.');
-                        } catch (err) {
-                          notify(err instanceof Error ? err.message : 'Error', true);
-                        }
-                      }}
-                    >
-                      Quitar
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
-    </div>
+      <CalendarioHorarios horarios={horarios} notify={notify} />
+    </>
   );
 }

@@ -1,6 +1,6 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { RolUsuario } from '../../../contexts/acceso-usuarios/domain/usuario.domain';
+import { RolUsuario } from '../../domain/rol-usuario';
 import { ForbiddenDomainException } from '../../domain/exceptions/domain.exception';
 import { ROLES_KEY } from './roles.decorator';
 

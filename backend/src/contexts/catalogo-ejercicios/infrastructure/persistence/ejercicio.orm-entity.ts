@@ -1,5 +1,33 @@
 import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
-import { Ejercicio } from '../../domain/ejercicio.domain';
+import { CategoriaEjercicio, Ejercicio } from '../../domain/ejercicio.domain';
+
+@Entity('categorias_ejercicio')
+export class CategoriaEjercicioOrmEntity {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column({ type: 'varchar', length: 80, unique: true })
+  nombre: string;
+
+  @Column({ type: 'boolean', default: true })
+  activo: boolean;
+
+  toDomain(): CategoriaEjercicio {
+    return CategoriaEjercicio.crear({
+      id: this.id,
+      nombre: this.nombre,
+      activo: this.activo,
+    });
+  }
+
+  static fromDomain(c: CategoriaEjercicio): CategoriaEjercicioOrmEntity {
+    const orm = new CategoriaEjercicioOrmEntity();
+    if (c.id) orm.id = c.id;
+    orm.nombre = c.nombre;
+    orm.activo = c.activo;
+    return orm;
+  }
+}
 
 @Entity('ejercicios')
 export class EjercicioOrmEntity {
@@ -9,11 +37,14 @@ export class EjercicioOrmEntity {
   @Column({ type: 'varchar', length: 120 })
   nombre: string;
 
-  @Column({ type: 'text', default: '' })
+  @Column({ type: 'text' })
   descripcion: string;
 
   @Column({ name: 'grupo_muscular', type: 'varchar', length: 80 })
   grupoMuscular: string;
+
+  @Column({ type: 'boolean', default: true })
+  activo: boolean;
 
   toDomain(): Ejercicio {
     return Ejercicio.crear({
@@ -21,6 +52,7 @@ export class EjercicioOrmEntity {
       nombre: this.nombre,
       descripcion: this.descripcion,
       grupoMuscular: this.grupoMuscular,
+      activo: this.activo,
     });
   }
 
@@ -30,6 +62,7 @@ export class EjercicioOrmEntity {
     orm.nombre = e.nombre;
     orm.descripcion = e.descripcion;
     orm.grupoMuscular = e.grupoMuscular;
+    orm.activo = e.activo;
     return orm;
   }
 }

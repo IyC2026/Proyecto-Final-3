@@ -28,13 +28,15 @@ export class RutinaTypeOrmRepository implements IRutinaRepository {
     return found ? found.toDomain() : null;
   }
 
-  async findByEntrenadorId(entrenadorId: number): Promise<Rutina[]> {
-    const rows = await this.rutinaRepo.find({ where: { entrenadorId }, order: { id: 'DESC' } });
+  async findByEntrenadorId(entrenadorId: number, incluirInactivas = false): Promise<Rutina[]> {
+    const where = incluirInactivas ? { entrenadorId } : { entrenadorId, activo: true };
+    const rows = await this.rutinaRepo.find({ where, order: { id: 'DESC' } });
     return rows.map((r) => r.toDomain());
   }
 
-  async findAll(): Promise<Rutina[]> {
-    const rows = await this.rutinaRepo.find({ order: { id: 'DESC' } });
+  async findAll(incluirInactivas = false): Promise<Rutina[]> {
+    const where = incluirInactivas ? {} : { activo: true };
+    const rows = await this.rutinaRepo.find({ where, order: { id: 'DESC' } });
     return rows.map((r) => r.toDomain());
   }
 
@@ -56,9 +58,13 @@ export class RutinaTypeOrmRepository implements IRutinaRepository {
     return saved.toDomain();
   }
 
-  async findAdaptacionesByDeportistaId(deportistaId: number): Promise<AdaptacionIndividual[]> {
+  async findAdaptacionesByDeportistaId(
+    deportistaId: number,
+    incluirInactivas = false,
+  ): Promise<AdaptacionIndividual[]> {
+    const where = incluirInactivas ? { deportistaId } : { deportistaId, activa: true };
     const rows = await this.adaptacionRepo.find({
-      where: { deportistaId },
+      where,
       order: { id: 'DESC' },
     });
     return rows.map((r) => r.toDomain());

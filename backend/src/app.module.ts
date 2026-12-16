@@ -7,7 +7,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { AccesoUsuariosModule } from './contexts/acceso-usuarios/infrastructure/acceso-usuarios.module';
 import { CatalogoEjerciciosModule } from './contexts/catalogo-ejercicios/infrastructure/catalogo-ejercicios.module';
-import { GestionAlumnosModule } from './contexts/gestion-alumnos/infrastructure/gestion-alumnos.module';
+import { GestionDeportistasModule } from './contexts/gestion-deportistas/infrastructure/gestion-deportistas.module';
 import { GestionHorariosModule } from './contexts/gestion-horarios/infrastructure/gestion-horarios.module';
 import { PlanificacionRutinasModule } from './contexts/planificacion-rutinas/infrastructure/planificacion-rutinas.module';
 import { SeguimientoEntrenamientoModule } from './contexts/seguimiento-entrenamiento/infrastructure/seguimiento-entrenamiento.module';
@@ -15,7 +15,7 @@ import { SeedService } from './seed/seed.service';
 import { JwtAuthGuard } from './shared/infrastructure/auth/jwt-auth.guard';
 import { RolesGuard } from './shared/infrastructure/auth/roles.guard';
 
-function buildDatabaseConfig() {
+export function buildDatabaseConfig() {
   const dbType = process.env.DB_TYPE || 'sqlite';
   if (dbType === 'mysql') {
     return {
@@ -27,6 +27,9 @@ function buildDatabaseConfig() {
       database: process.env.DB_DATABASE || 'entrenamiento_mvp',
       autoLoadEntities: true,
       synchronize: true,
+      extra: {
+        allowPublicKeyRetrieval: true,
+      },
     };
   }
 
@@ -57,7 +60,7 @@ function buildDatabaseConfig() {
       useFactory: () => buildDatabaseConfig(),
     }),
     AccesoUsuariosModule,
-    GestionAlumnosModule,
+    GestionDeportistasModule,
     CatalogoEjerciciosModule,
     PlanificacionRutinasModule,
     SeguimientoEntrenamientoModule,

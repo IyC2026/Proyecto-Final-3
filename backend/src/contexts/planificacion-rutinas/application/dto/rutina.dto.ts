@@ -17,14 +17,19 @@ export class EjercicioPlanificadoDto {
   @Min(1)
   ejercicio_id: number;
 
+  @IsOptional()
+  @IsString()
+  dia?: string;
+
   @IsInt()
   series: number;
 
   @IsInt()
   repeticiones: number;
 
+  @IsOptional()
   @IsNumber()
-  carga_objetivo: number;
+  carga_objetivo?: number;
 
   @IsOptional()
   @IsIn(['kg', 'lb', 'corporal'])
@@ -32,6 +37,10 @@ export class EjercicioPlanificadoDto {
 
   @IsInt()
   orden: number;
+
+  @IsOptional()
+  @IsString()
+  nota?: string;
 }
 
 export class CreateRutinaDto {

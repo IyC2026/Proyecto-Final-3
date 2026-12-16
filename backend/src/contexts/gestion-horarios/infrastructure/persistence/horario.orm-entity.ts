@@ -1,5 +1,5 @@
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
-import { HorarioTrabajo } from '../../domain/horario.domain';
+import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { HorarioTrabajo, ReservaTurno } from '../../domain/horario.domain';
 
 @Entity('horarios_trabajo')
 export class HorarioOrmEntity {
@@ -40,6 +40,48 @@ export class HorarioOrmEntity {
     orm.horaInicio = h.horaInicio;
     orm.horaFin = h.horaFin;
     orm.notas = h.notas;
+    return orm;
+  }
+}
+
+@Entity('reservas_turnos')
+export class ReservaTurnoOrmEntity {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column({ name: 'horario_id', type: 'int' })
+  horarioId: number;
+
+  @Column({ name: 'deportista_id', type: 'int' })
+  deportistaId: number;
+
+  @Column({ name: 'deportista_nombre', type: 'varchar', length: 120 })
+  deportistaNombre: string;
+
+  @Column({ name: 'semana_inicio', type: 'varchar', length: 12 })
+  semanaInicio: string;
+
+  @CreateDateColumn({ name: 'created_at' })
+  createdAt: Date;
+
+  toDomain(): ReservaTurno {
+    return ReservaTurno.crear({
+      id: this.id,
+      horarioId: this.horarioId,
+      deportistaId: this.deportistaId,
+      deportistaNombre: this.deportistaNombre,
+      semanaInicio: this.semanaInicio,
+      createdAt: this.createdAt,
+    });
+  }
+
+  static fromDomain(r: ReservaTurno): ReservaTurnoOrmEntity {
+    const orm = new ReservaTurnoOrmEntity();
+    if (r.id) orm.id = r.id;
+    orm.horarioId = r.horarioId;
+    orm.deportistaId = r.deportistaId;
+    orm.deportistaNombre = r.deportistaNombre;
+    orm.semanaInicio = r.semanaInicio;
     return orm;
   }
 }

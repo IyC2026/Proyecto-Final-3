@@ -1,27 +1,45 @@
 import { useState } from 'react';
-import { Deportista, Ejercicio, HorarioTrabajo, Rutina } from '../types/domain';
-import { AlumnosTab } from './trainer/AlumnosTab';
+import {
+  CategoriaEjercicio,
+  Deportista,
+  Ejercicio,
+  HorarioTrabajo,
+  RolUsuario,
+  Rutina,
+} from '../types/domain';
+import { AdminEntrenadorTab } from './trainer/AdminEntrenadorTab';
+import { DeportistasTab } from './trainer/DeportistasTab';
 import { EjerciciosTab } from './trainer/EjerciciosTab';
 import { HorariosTab } from './trainer/HorariosTab';
 import { RutinasTab } from './trainer/RutinasTab';
 import { SeguimientoTab } from './trainer/SeguimientoTab';
 import { SesionTab } from './trainer/SesionTab';
 
-type TrainerTab = 'alumnos' | 'ejercicios' | 'rutinas' | 'sesion' | 'seguimiento' | 'horarios';
+type TrainerTab =
+  | 'deportistas'
+  | 'ejercicios'
+  | 'rutinas'
+  | 'sesion'
+  | 'seguimiento'
+  | 'horarios'
+  | 'admin-entrenador';
 
 const TAB_LABELS: Record<TrainerTab, string> = {
-  alumnos: 'Deportistas',
+  deportistas: 'Deportistas',
   ejercicios: 'Catálogo Ejercicios',
   rutinas: 'Rutinas y Adaptaciones',
   sesion: 'Registrar Sesión',
   seguimiento: 'Historial y Evolución',
   horarios: 'Horarios',
+  'admin-entrenador': 'Cuenta del Entrenador',
 };
 
 interface Props {
-  alumnos: Deportista[];
-  todosAlumnos: Deportista[];
+  userRol: RolUsuario;
+  deportistas: Deportista[];
+  todosDeportistas: Deportista[];
   ejercicios: Ejercicio[];
+  categorias: CategoriaEjercicio[];
   rutinas: Rutina[];
   horarios: HorarioTrabajo[];
   incluirInactivos: boolean;
@@ -31,9 +49,11 @@ interface Props {
 }
 
 export function TrainerDashboard({
-  alumnos,
-  todosAlumnos,
+  userRol,
+  deportistas,
+  todosDeportistas,
   ejercicios,
+  categorias,
   rutinas,
   horarios,
   incluirInactivos,
@@ -41,12 +61,15 @@ export function TrainerDashboard({
   onReload,
   notify,
 }: Props) {
-  const [tab, setTab] = useState<TrainerTab>('alumnos');
+  const [tab, setTab] = useState<TrainerTab>('deportistas');
+  const visibleTabs = (Object.keys(TAB_LABELS) as TrainerTab[]).filter(
+    (t) => t !== 'admin-entrenador' || userRol === 'ADMIN',
+  );
 
   return (
     <>
       <div className="tabs">
-        {(Object.keys(TAB_LABELS) as TrainerTab[]).map((t) => (
+        {visibleTabs.map((t) => (
           <button
             key={t}
             type="button"
@@ -58,9 +81,9 @@ export function TrainerDashboard({
         ))}
       </div>
 
-      {tab === 'alumnos' && (
-        <AlumnosTab
-          alumnos={alumnos}
+      {tab === 'deportistas' && (
+        <DeportistasTab
+          deportistas={deportistas}
           incluirInactivos={incluirInactivos}
           onToggleInactivos={onToggleInactivos}
           onReload={onReload}
@@ -69,14 +92,19 @@ export function TrainerDashboard({
       )}
 
       {tab === 'ejercicios' && (
-        <EjerciciosTab ejercicios={ejercicios} onReload={onReload} notify={notify} />
+        <EjerciciosTab
+          ejercicios={ejercicios}
+          categorias={categorias}
+          onReload={onReload}
+          notify={notify}
+        />
       )}
 
       {tab === 'rutinas' && (
         <RutinasTab
           rutinas={rutinas}
           ejercicios={ejercicios}
-          alumnos={todosAlumnos}
+          deportistas={todosDeportistas}
           onReload={onReload}
           notify={notify}
         />
@@ -84,7 +112,7 @@ export function TrainerDashboard({
 
       {tab === 'sesion' && (
         <SesionTab
-          alumnos={todosAlumnos}
+          deportistas={todosDeportistas}
           ejercicios={ejercicios}
           onSaved={async () => {
             await onReload();
@@ -93,12 +121,14 @@ export function TrainerDashboard({
         />
       )}
 
-      {tab === 'seguimiento' && (
-        <SeguimientoTab alumnos={todosAlumnos} ejercicios={ejercicios} notify={notify} />
-      )}
+      {tab === 'seguimiento' && <SeguimientoTab deportistas={todosDeportistas} notify={notify} />}
 
       {tab === 'horarios' && (
         <HorariosTab horarios={horarios} onReload={onReload} notify={notify} />
+      )}
+
+      {tab === 'admin-entrenador' && userRol === 'ADMIN' && (
+        <AdminEntrenadorTab onReload={onReload} notify={notify} />
       )}
     </>
   );

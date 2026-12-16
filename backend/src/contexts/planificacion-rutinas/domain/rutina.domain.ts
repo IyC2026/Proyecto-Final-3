@@ -6,14 +6,15 @@ import {
 } from '../../../shared/domain/value-objects/entrenamiento-parametros.vo';
 
 function validarOrdenUnico(ejercicios: EjercicioPlanificado[]): void {
-  const ordenes = new Set<number>();
+  const ordenesPorDia = new Set<string>();
   for (const e of ejercicios) {
-    if (ordenes.has(e.orden)) {
+    const clave = `${e.dia.toLowerCase()}::${e.orden}`;
+    if (ordenesPorDia.has(clave)) {
       throw new BusinessRuleViolationException(
-        `La posición u orden ${e.orden} está repetida en la rutina (R19).`,
+        `La posición u orden ${e.orden} está repetida en ${e.dia} (R19).`,
       );
     }
-    ordenes.add(e.orden);
+    ordenesPorDia.add(clave);
   }
 }
 
@@ -24,20 +25,24 @@ export class EjercicioPlanificado {
   private constructor(
     public readonly ejercicioId: number,
     public readonly ejercicioNombre: string,
+    public readonly dia: string,
     public readonly series: CantidadSeries,
     public readonly repeticiones: CantidadRepeticiones,
     public readonly cargaObjetivo: Carga,
     public readonly orden: number,
-  ) {}
+    public readonly nota: string,
+  ) { }
 
   public static crear(params: {
     ejercicioId: number;
     ejercicioNombre?: string;
+    dia?: string;
     series: number;
     repeticiones: number;
     cargaObjetivo: number;
     unidadCarga?: UnidadCarga;
     orden: number;
+    nota?: string;
   }): EjercicioPlanificado {
     if (!params.ejercicioId || params.ejercicioId <= 0) {
       throw new BusinessRuleViolationException(
@@ -49,13 +54,16 @@ export class EjercicioPlanificado {
         'Cada ejercicio planificado debe tener una posición u orden entero positivo (R19).',
       );
     }
+    const dia = params.dia?.trim() || 'Día 1';
     return new EjercicioPlanificado(
       params.ejercicioId,
       params.ejercicioNombre ?? '',
+      dia,
       CantidadSeries.crear(params.series),
       CantidadRepeticiones.crear(params.repeticiones),
       Carga.crear(params.cargaObjetivo, params.unidadCarga ?? 'kg'),
       params.orden,
+      params.nota?.trim() ?? '',
     );
   }
 }
@@ -71,8 +79,9 @@ export class Rutina {
     public descripcion: string,
     public readonly entrenadorId: number,
     public readonly esBase: boolean,
+    public activo: boolean,
     private _ejercicios: EjercicioPlanificado[],
-  ) {}
+  ) { }
 
   public static crear(params: {
     id?: number | null;
@@ -80,6 +89,7 @@ export class Rutina {
     descripcion?: string;
     entrenadorId: number;
     esBase?: boolean;
+    activo?: boolean;
     ejercicios: EjercicioPlanificado[];
   }): Rutina {
     const nombre = params.nombre?.trim();
@@ -99,8 +109,17 @@ export class Rutina {
       params.descripcion?.trim() ?? '',
       params.entrenadorId,
       params.esBase ?? true,
+      params.activo ?? true,
       ordenados,
     );
+  }
+
+  public desactivar(): void {
+    this.activo = false;
+  }
+
+  public reactivar(): void {
+    this.activo = true;
   }
 
   public get ejercicios(): readonly EjercicioPlanificado[] {
@@ -143,11 +162,13 @@ export class Rutina {
             EjercicioPlanificado.crear({
               ejercicioId: e.ejercicioId,
               ejercicioNombre: e.ejercicioNombre,
+              dia: e.dia,
               series: e.series.valor,
               repeticiones: e.repeticiones.valor,
               cargaObjetivo: e.cargaObjetivo.valor,
               unidadCarga: e.cargaObjetivo.unidad,
               orden: e.orden,
+              nota: e.nota,
             }),
           );
 
@@ -174,8 +195,11 @@ export class AdaptacionIndividual {
     public readonly deportistaId: number,
     public readonly entrenadorId: number,
     public notas: string,
+    public activa: boolean,
+    public readonly fechaAsignacion: string,
+    public fechaDesasignacion: string | null,
     private _ejercicios: EjercicioPlanificado[],
-  ) {}
+  ) { }
 
   public static crear(params: {
     id?: number | null;
@@ -184,6 +208,9 @@ export class AdaptacionIndividual {
     deportistaId: number;
     entrenadorId: number;
     notas?: string;
+    activa?: boolean;
+    fechaAsignacion?: string | null;
+    fechaDesasignacion?: string | null;
     ejercicios: EjercicioPlanificado[];
   }): AdaptacionIndividual {
     if (!params.rutinaBaseId || !params.deportistaId) {
@@ -204,8 +231,21 @@ export class AdaptacionIndividual {
       params.deportistaId,
       params.entrenadorId,
       params.notas?.trim() ?? '',
+      params.activa ?? true,
+      params.fechaAsignacion || new Date().toISOString(),
+      params.fechaDesasignacion ?? null,
       [...params.ejercicios].sort((a, b) => a.orden - b.orden),
     );
+  }
+
+  public desasignar(): void {
+    this.activa = false;
+    this.fechaDesasignacion = new Date().toISOString();
+  }
+
+  public reasignar(): void {
+    this.activa = true;
+    this.fechaDesasignacion = null;
   }
 
   public get ejercicios(): readonly EjercicioPlanificado[] {
@@ -228,11 +268,14 @@ export class AdaptacionIndividual {
 
 export interface IRutinaRepository {
   findById(id: number): Promise<Rutina | null>;
-  findByEntrenadorId(entrenadorId: number): Promise<Rutina[]>;
-  findAll(): Promise<Rutina[]>;
+  findByEntrenadorId(entrenadorId: number, incluirInactivas?: boolean): Promise<Rutina[]>;
+  findAll(incluirInactivas?: boolean): Promise<Rutina[]>;
   save(rutina: Rutina): Promise<Rutina>;
   findAdaptacionById(id: number): Promise<AdaptacionIndividual | null>;
   saveAdaptacion(adaptacion: AdaptacionIndividual): Promise<AdaptacionIndividual>;
-  findAdaptacionesByDeportistaId(deportistaId: number): Promise<AdaptacionIndividual[]>;
+  findAdaptacionesByDeportistaId(
+    deportistaId: number,
+    incluirInactivas?: boolean,
+  ): Promise<AdaptacionIndividual[]>;
 }
 export const RUTINA_REPOSITORY = Symbol('IRutinaRepository');

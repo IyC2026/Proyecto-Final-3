@@ -1,140 +1,129 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { entrenamientoService } from '../../services/entrenamientoService';
 import { rutinaService } from '../../services/rutinaService';
-import {
+import type {
   AdaptacionIndividual,
   Deportista,
   Ejercicio,
+  EjercicioPlanificado,
   EntrenamientoRealizado,
-  UnidadCarga,
 } from '../../types/domain';
+import type { SessionRowState } from '../RutinaTablaPorDias';
+import { HistorialSesionesPanel } from './sesiones/HistorialSesionesPanel';
+import { SesionEnVivoPanel } from './sesiones/SesionEnVivoPanel';
+import type { FilaRegistro } from './sesiones/SesionEnVivoPanel';
 
 interface Props {
-  alumnos: Deportista[];
+  deportistas: Deportista[];
   ejercicios: Ejercicio[];
   onSaved: (deportistaId: number) => Promise<void>;
   notify: (msg: string, isError?: boolean) => void;
 }
 
-interface FilaRegistro {
-  completado: boolean;
-  ejercicioId: number;
-  ejercicioNombre: string;
-  seriesRealizadas: number;
-  repeticionesRealizadas: number;
-  cargaObjetivoPlanificada: number | null;
-  cargaUtilizada: number;
-  unidadCarga: UnidadCarga;
-  molestias: string;
-}
-
-export function SesionTab({ alumnos, ejercicios, onSaved, notify }: Props) {
-  const alumnosActivos = alumnos.filter((a) => a.activo);
-  const [deportistaId, setDeportistaId] = useState<number>(alumnosActivos[0]?.id ?? 0);
+export function SesionTab({ deportistas, ejercicios, onSaved, notify }: Props) {
+  const [deportistaId, setDeportistaId] = useState<number>(0);
   const [adaptaciones, setAdaptaciones] = useState<AdaptacionIndividual[]>([]);
   const [selectedAdaptacionId, setSelectedAdaptacionId] = useState<number>(0);
+  const [diaFiltro, setDiaFiltro] = useState<string>('TODOS');
   const [sesionesEnProgreso, setSesionesEnProgreso] = useState<EntrenamientoRealizado[]>([]);
   const [sesionActiva, setSesionActiva] = useState<EntrenamientoRealizado | null>(null);
   const [observaciones, setObservaciones] = useState('');
   const [filas, setFilas] = useState<FilaRegistro[]>([]);
+  const [historial, setHistorial] = useState<EntrenamientoRealizado[]>([]);
 
-  useEffect(() => {
-    if (!deportistaId && alumnosActivos.length > 0) {
-      setDeportistaId(alumnosActivos[0].id);
-    }
-  }, [alumnosActivos, deportistaId]);
-
-  useEffect(() => {
-    if (!deportistaId) return;
-    cargarContextoDeportista(deportistaId);
-  }, [deportistaId]);
-
-  async function cargarContextoDeportista(depId: number) {
-    try {
-      const [adaps, enProg] = await Promise.all([
-        rutinaService.listarPorDeportista(depId),
-        entrenamientoService.listarEnProgreso(depId),
-      ]);
-      setAdaptaciones(adaps);
-      setSesionesEnProgreso(enProg);
-      setSesionActiva(null);
-      if (adaps.length > 0) {
-        setSelectedAdaptacionId(adaps[0].id);
-        precargarDesdeAdaptacion(adaps[0]);
-      } else {
-        setSelectedAdaptacionId(0);
-        setFilas(
-          ejercicios[0]
-            ? [
-                {
-                  completado: true,
-                  ejercicioId: ejercicios[0].id,
-                  ejercicioNombre: ejercicios[0].nombre,
-                  seriesRealizadas: 3,
-                  repeticionesRealizadas: 10,
-                  cargaObjetivoPlanificada: null,
-                  cargaUtilizada: 20,
-                  unidadCarga: 'kg',
-                  molestias: '',
-                },
-              ]
-            : [],
-        );
-      }
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Error al cargar datos de sesión.', true);
-    }
-  }
-
-  function precargarDesdeAdaptacion(adapt: AdaptacionIndividual) {
+  const precargarDesdeAdaptacion = useCallback((adapt: AdaptacionIndividual, dia = 'TODOS') => {
+    const filtrados =
+      dia === 'TODOS'
+        ? adapt.ejercicios
+        : adapt.ejercicios.filter((e) => (e.dia || 'Día 1') === dia);
     setFilas(
-      adapt.ejercicios.map((e) => ({
-        completado: true,
+      filtrados.map((e) => ({
+        completado: false,
+        dia: e.dia || 'Día 1',
+        orden: e.orden,
+        notaPlanificada: e.nota || '',
         ejercicioId: e.ejercicioId,
         ejercicioNombre: e.ejercicioNombre,
         seriesRealizadas: e.series,
         repeticionesRealizadas: e.repeticiones,
-        cargaObjetivoPlanificada: e.cargaObjetivo,
-        cargaUtilizada: e.cargaObjetivo,
-        unidadCarga: e.unidadCarga,
+        cargaObjetivoPlanificada: null,
+        cargaUtilizada: 0,
+        unidadCarga: 'kg',
         molestias: '',
       })),
     );
-  }
+  }, []);
 
-  async function handleIniciarSesion() {
+  const cargarContextoDeportista = useCallback(
+    async (depId: number) => {
+      try {
+        const [adaps, enProg, hist] = await Promise.all([
+          rutinaService.listarPorDeportista(depId),
+          entrenamientoService.listarEnProgreso(depId),
+          entrenamientoService.historial(depId),
+        ]);
+        setAdaptaciones(adaps);
+        setSesionesEnProgreso(enProg);
+        setHistorial(hist);
+        setSesionActiva(null);
+        if (adaps.length > 0) {
+          setSelectedAdaptacionId(adaps[0].id);
+          setDiaFiltro('TODOS');
+          precargarDesdeAdaptacion(adaps[0], 'TODOS');
+        } else {
+          setSelectedAdaptacionId(0);
+          setFilas(
+            ejercicios[0]
+              ? [
+                  {
+                    completado: true,
+                    ejercicioId: ejercicios[0].id,
+                    ejercicioNombre: ejercicios[0].nombre,
+                    seriesRealizadas: 3,
+                    repeticionesRealizadas: 10,
+                    cargaObjetivoPlanificada: null,
+                    cargaUtilizada: 0,
+                    unidadCarga: 'kg',
+                    molestias: '',
+                  },
+                ]
+              : [],
+          );
+        }
+      } catch (err) {
+        notify(err instanceof Error ? err.message : 'Error al cargar datos de sesión.', true);
+      }
+    },
+    [ejercicios, notify, precargarDesdeAdaptacion],
+  );
+
+  useEffect(() => {
     if (!deportistaId) return;
-    try {
-      const adapt = adaptaciones.find((a) => a.id === selectedAdaptacionId);
-      const iniciada = await entrenamientoService.iniciar({
-        deportistaId,
-        rutinaId: adapt?.rutinaBaseId,
-        observaciones,
-      });
-      setSesionActiva(iniciada);
-      setSesionesEnProgreso((prev) => [iniciada, ...prev]);
-      notify(
-        'Entrenamiento iniciado (EN_PROGRESO). Todavía no figura en el historial hasta finalizarlo (R14).',
-      );
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Error al iniciar sesión.', true);
-    }
-  }
+    cargarContextoDeportista(deportistaId);
+  }, [deportistaId, cargarContextoDeportista]);
 
   async function handleFinalizarOGuardar() {
-    const marcados = filas.filter((f) => f.completado);
-    if (marcados.length === 0) {
-      notify('Marcá al menos un ejercicio completado para guardar el entrenamiento (R12).', true);
+    const filasRealizadas = filas.filter((f) => f.completado);
+    if (filasRealizadas.length === 0) {
+      notify('Marcá al menos un ejercicio como realizado para guardar la sesión.', true);
+      return;
+    }
+    if (filasRealizadas.some((f) => f.ejercicioId <= 0)) {
+      notify('Seleccioná un ejercicio extra de las sugerencias antes de guardar.', true);
       return;
     }
 
-    const registros = marcados.map((f) => ({
+    const registros = filasRealizadas.map((f) => ({
       ejercicioId: f.ejercicioId,
+      dia: f.dia === undefined ? 'Extra' : f.dia,
+      orden: f.orden ?? 999,
       seriesRealizadas: Number(f.seriesRealizadas),
       repeticionesRealizadas: Number(f.repeticionesRealizadas),
       cargaUtilizada: Number(f.cargaUtilizada),
       unidadCarga: f.unidadCarga,
       cargaObjetivoPlanificada: f.cargaObjetivoPlanificada,
+      completado: f.completado,
+      esExtra: f.dia === undefined,
       molestias: f.molestias,
     }));
 
@@ -147,6 +136,7 @@ export function SesionTab({ alumnos, ejercicios, onSaved, notify }: Props) {
           deportistaId,
           rutinaId: adapt?.rutinaBaseId,
           fecha: new Date().toISOString(),
+          estado: 'REALIZADO',
           observaciones,
           registros,
         });
@@ -155,7 +145,7 @@ export function SesionTab({ alumnos, ejercicios, onSaved, notify }: Props) {
       setSesionActiva(null);
       await cargarContextoDeportista(deportistaId);
       await onSaved(deportistaId);
-      notify('Entrenamiento guardado como REALIZADO e incorporado al historial (R7, R12, R14).');
+      notify('Sesión registrada e incorporada al historial y evolución.');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Error al guardar entrenamiento.', true);
     }
@@ -163,214 +153,78 @@ export function SesionTab({ alumnos, ejercicios, onSaved, notify }: Props) {
 
   function agregarEjercicioExtra() {
     if (ejercicios.length === 0) return;
-    const ej = ejercicios[0];
     setFilas((prev) => [
       ...prev,
       {
         completado: true,
-        ejercicioId: ej.id,
-        ejercicioNombre: ej.nombre,
+        ejercicioId: 0,
+        ejercicioNombre: '',
         seriesRealizadas: 3,
         repeticionesRealizadas: 10,
         cargaObjetivoPlanificada: null,
-        cargaUtilizada: 20,
+        cargaUtilizada: 0,
         unidadCarga: 'kg',
         molestias: '',
       },
     ]);
   }
 
+  function actualizarFilaRutina(ejercicio: EjercicioPlanificado, patch: Partial<SessionRowState>) {
+    setFilas((prev) =>
+      prev.map((fila) =>
+        fila.dia !== undefined &&
+        fila.ejercicioId === ejercicio.ejercicioId &&
+        (fila.dia || 'Día 1') === (ejercicio.dia || 'Día 1') &&
+        fila.orden === ejercicio.orden
+          ? { ...fila, ...patch }
+          : fila,
+      ),
+    );
+  }
+
+  function actualizarFilaExtra(index: number, patch: Partial<FilaRegistro>) {
+    setFilas((prev) => prev.map((fila, i) => (i === index ? { ...fila, ...patch } : fila)));
+  }
+
+  function quitarFilaExtra(index: number) {
+    setFilas((prev) => prev.filter((_, i) => i !== index));
+  }
+
+  function cambiarDiaFiltro(dia: string) {
+    setDiaFiltro(dia);
+    const adaptacion = adaptaciones[0];
+    if (adaptacion) precargarDesdeAdaptacion(adaptacion, dia);
+  }
+
+  function continuarSesion(sesion: EntrenamientoRealizado) {
+    setSesionActiva(sesion);
+    setObservaciones(sesion.observaciones || '');
+  }
+
   return (
-    <div className="card">
-      <h3>Registro de Sesión de Entrenamiento en Vivo (R7, R11, R12, R14, R18)</h3>
-
-      <div className="grid" style={{ marginBottom: 12 }}>
-        <div>
-          <label>Deportista activo</label>
-          <select
-            value={deportistaId}
-            onChange={(e) => setDeportistaId(Number(e.target.value))}
-          >
-            {alumnosActivos.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.nombre} ({a.objetivo})
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label>Rutina asignada (precarga ejercicios y carga objetivo)</label>
-          <select
-            value={selectedAdaptacionId}
-            onChange={(e) => {
-              const id = Number(e.target.value);
-              setSelectedAdaptacionId(id);
-              const found = adaptaciones.find((a) => a.id === id);
-              if (found) precargarDesdeAdaptacion(found);
-            }}
-          >
-            {adaptaciones.length === 0 && <option value={0}>Sesión libre (sin rutina asignada)</option>}
-            {adaptaciones.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.rutinaNombre} {a.notas ? `— ${a.notas}` : ''}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {sesionesEnProgreso.length > 0 && !sesionActiva && (
-        <div className="alert ok" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span>
-            Hay {sesionesEnProgreso.length} sesión(es) iniciada(s) en progreso para este deportista.
-          </span>
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => setSesionActiva(sesionesEnProgreso[0])}
-          >
-            Reanudar sesión #{sesionesEnProgreso[0].id}
-          </button>
-        </div>
-      )}
-
-      <div style={{ display: 'flex', gap: 8, marginBottom: 16, alignItems: 'center', flexWrap: 'wrap' }}>
-        {!sesionActiva ? (
-          <button type="button" onClick={handleIniciarSesion}>
-            ▶ Iniciar entrenamiento del día (EN_PROGRESO)
-          </button>
-        ) : (
-          <span className="badge" style={{ padding: '6px 12px', fontSize: 13 }}>
-            Sesión #{sesionActiva.id} EN PROGRESO — {new Date(sesionActiva.fecha).toLocaleTimeString()}
-          </span>
-        )}
-        <button type="button" className="secondary" onClick={agregarEjercicioExtra}>
-          + Agregar ejercicio extra
-        </button>
-      </div>
-
-      {filas.map((f, idx) => (
-        <div key={idx} className="row-box">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, margin: 0 }}>
-              <input
-                type="checkbox"
-                style={{ width: 'auto', margin: 0 }}
-                checked={f.completado}
-                onChange={(e) =>
-                  setFilas((prev) =>
-                    prev.map((x, i) => (i === idx ? { ...x, completado: e.target.checked } : x)),
-                  )
-                }
-              />
-              <span>Completado</span>
-            </label>
-
-            <select
-              style={{ marginBottom: 0, flex: 1 }}
-              value={f.ejercicioId}
-              onChange={(e) => {
-                const newId = Number(e.target.value);
-                const ej = ejercicios.find((x) => x.id === newId);
-                setFilas((prev) =>
-                  prev.map((x, i) =>
-                    i === idx
-                      ? { ...x, ejercicioId: newId, ejercicioNombre: ej?.nombre ?? x.ejercicioNombre }
-                      : x,
-                  ),
-                );
-              }}
-            >
-              {ejercicios.map((ej) => (
-                <option key={ej.id} value={ej.id}>
-                  {ej.nombre}
-                </option>
-              ))}
-            </select>
-
-            {f.cargaObjetivoPlanificada !== null && (
-              <span className="badge">
-                Planificado: {f.cargaObjetivoPlanificada} {f.unidadCarga}
-              </span>
-            )}
-          </div>
-
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <div style={{ flex: 1, minWidth: 90 }}>
-              <label>Series reales</label>
-              <input
-                type="number"
-                min={1}
-                value={f.seriesRealizadas}
-                onChange={(e) =>
-                  setFilas((prev) =>
-                    prev.map((x, i) =>
-                      i === idx ? { ...x, seriesRealizadas: Number(e.target.value) } : x,
-                    ),
-                  )
-                }
-              />
-            </div>
-            <div style={{ flex: 1, minWidth: 90 }}>
-              <label>Reps reales</label>
-              <input
-                type="number"
-                min={1}
-                value={f.repeticionesRealizadas}
-                onChange={(e) =>
-                  setFilas((prev) =>
-                    prev.map((x, i) =>
-                      i === idx ? { ...x, repeticionesRealizadas: Number(e.target.value) } : x,
-                    ),
-                  )
-                }
-              />
-            </div>
-            <div style={{ flex: 1, minWidth: 110 }}>
-              <label>Carga real ({f.unidadCarga})</label>
-              <input
-                type="number"
-                min={0}
-                step="0.5"
-                value={f.cargaUtilizada}
-                onChange={(e) =>
-                  setFilas((prev) =>
-                    prev.map((x, i) =>
-                      i === idx ? { ...x, cargaUtilizada: Number(e.target.value) } : x,
-                    ),
-                  )
-                }
-              />
-            </div>
-            <div style={{ flex: 2, minWidth: 180 }}>
-              <label>Molestias / dolores reportados</label>
-              <input
-                value={f.molestias}
-                onChange={(e) =>
-                  setFilas((prev) =>
-                    prev.map((x, i) => (i === idx ? { ...x, molestias: e.target.value } : x)),
-                  )
-                }
-                placeholder="Ej. leve molestia lumbar"
-              />
-            </div>
-          </div>
-        </div>
-      ))}
-
-      <label>Observaciones generales de la sesión</label>
-      <input
-        value={observaciones}
-        onChange={(e) => setObservaciones(e.target.value)}
-        placeholder="Ej. Buena técnica y progresión de carga"
+    <>
+      <SesionEnVivoPanel
+        deportistas={deportistas}
+        ejercicios={ejercicios}
+        deportistaId={deportistaId}
+        onDeportistaChange={setDeportistaId}
+        adaptacion={adaptaciones[0]}
+        diaFiltro={diaFiltro}
+        onDiaChange={cambiarDiaFiltro}
+        sesionesEnProgreso={sesionesEnProgreso}
+        sesionActiva={sesionActiva}
+        onContinuarSesion={continuarSesion}
+        filas={filas}
+        onAgregarEjercicioExtra={agregarEjercicioExtra}
+        onActualizarFilaRutina={actualizarFilaRutina}
+        onActualizarFilaExtra={actualizarFilaExtra}
+        onQuitarFilaExtra={quitarFilaExtra}
+        observaciones={observaciones}
+        onObservacionesChange={setObservaciones}
+        onGuardar={handleFinalizarOGuardar}
       />
 
-      <button type="button" onClick={handleFinalizarOGuardar}>
-        {sesionActiva
-          ? '✔ Finalizar sesión y guardar en historial'
-          : '✔ Registrar entrenamiento realizado'}
-      </button>
-    </div>
+      <HistorialSesionesPanel deportistaId={deportistaId} historial={historial} />
+    </>
   );
 }

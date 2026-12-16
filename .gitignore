@@ -4,3 +4,4 @@ coverage/
 .env
 backend/data/*.sqlite
 .DS_Store
+.kiro/

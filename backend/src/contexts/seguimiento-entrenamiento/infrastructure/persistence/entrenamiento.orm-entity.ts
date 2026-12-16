@@ -29,7 +29,7 @@ export class EntrenamientoOrmEntity {
   @Column({ type: 'varchar', length: 20, default: 'REALIZADO' })
   estado: EstadoEntrenamiento;
 
-  @Column({ type: 'text', default: '' })
+  @Column({ type: 'text' })
   observaciones: string;
 
   @OneToMany(() => RegistroEjercicioOrmEntity, (r) => r.entrenamiento, {
@@ -82,6 +82,12 @@ export class RegistroEjercicioOrmEntity {
   @Column({ name: 'ejercicio_nombre', type: 'varchar', length: 120 })
   ejercicioNombre: string;
 
+  @Column({ type: 'varchar', length: 40, default: 'Día 1' })
+  dia: string;
+
+  @Column({ type: 'int', default: 1 })
+  orden: number;
+
   @Column({ name: 'series_realizadas', type: 'int' })
   seriesRealizadas: number;
 
@@ -97,6 +103,12 @@ export class RegistroEjercicioOrmEntity {
   @Column({ name: 'carga_objetivo_planificada', type: 'float', nullable: true })
   cargaObjetivoPlanificada: number | null;
 
+  @Column({ type: 'boolean', default: true })
+  completado: boolean;
+
+  @Column({ name: 'es_extra', type: 'boolean', default: false })
+  esExtra: boolean;
+
   @Column({ type: 'varchar', length: 255, default: '' })
   molestias: string;
 
@@ -104,11 +116,15 @@ export class RegistroEjercicioOrmEntity {
     return RegistroEjercicio.crear({
       ejercicioId: this.ejercicioId,
       ejercicioNombre: this.ejercicioNombre,
+      dia: this.dia || 'Día 1',
+      orden: this.orden || 1,
       seriesRealizadas: this.seriesRealizadas,
       repeticionesRealizadas: this.repeticionesRealizadas,
       cargaUtilizada: this.cargaUtilizada,
       unidadCarga: this.unidadCarga,
       cargaObjetivoPlanificada: this.cargaObjetivoPlanificada ?? null,
+      completado: this.completado ?? true,
+      esExtra: this.esExtra ?? false,
       molestias: this.molestias,
     });
   }
@@ -117,11 +133,15 @@ export class RegistroEjercicioOrmEntity {
     const orm = new RegistroEjercicioOrmEntity();
     orm.ejercicioId = r.ejercicioId;
     orm.ejercicioNombre = r.ejercicioNombre;
+    orm.dia = r.dia;
+    orm.orden = r.orden;
     orm.seriesRealizadas = r.seriesRealizadas.valor;
     orm.repeticionesRealizadas = r.repeticionesRealizadas.valor;
     orm.cargaUtilizada = r.cargaUtilizada.valor;
     orm.unidadCarga = r.cargaUtilizada.unidad;
     orm.cargaObjetivoPlanificada = r.cargaObjetivoPlanificada;
+    orm.completado = r.completado;
+    orm.esExtra = r.esExtra;
     orm.molestias = r.molestias;
     return orm;
   }

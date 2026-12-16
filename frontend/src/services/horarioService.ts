@@ -1,5 +1,5 @@
 import { httpClient } from '../api/httpClient';
-import { HorarioTrabajo } from '../types/domain';
+import { HorarioTrabajo, ReservaTurno } from '../types/domain';
 
 interface HorarioApi {
   id: number;
@@ -10,6 +10,15 @@ interface HorarioApi {
   notas: string;
 }
 
+interface ReservaTurnoApi {
+  id: number;
+  horario_id: number;
+  deportista_id: number;
+  deportista_nombre: string;
+  semana_inicio: string;
+  created_at: string;
+}
+
 const fromApi = (h: HorarioApi): HorarioTrabajo => ({
   id: h.id,
   entrenadorId: h.entrenador_id,
@@ -17,6 +26,15 @@ const fromApi = (h: HorarioApi): HorarioTrabajo => ({
   horaInicio: h.hora_inicio,
   horaFin: h.hora_fin,
   notas: h.notas,
+});
+
+const reservaFromApi = (r: ReservaTurnoApi): ReservaTurno => ({
+  id: r.id,
+  horarioId: r.horario_id,
+  deportistaId: r.deportista_id,
+  deportistaNombre: r.deportista_nombre,
+  semanaInicio: r.semana_inicio,
+  createdAt: r.created_at,
 });
 
 export const horarioService = {
@@ -42,5 +60,22 @@ export const horarioService = {
 
   async eliminar(id: number): Promise<void> {
     await httpClient.delete(`/horarios/${id}`);
+  },
+
+  async listarReservas(): Promise<ReservaTurno[]> {
+    const rows = await httpClient.get<ReservaTurnoApi[]>('/horarios/reservas');
+    return rows.map(reservaFromApi);
+  },
+
+  async pedirTurno(horarioId: number, semanaInicio: string): Promise<ReservaTurno> {
+    const row = await httpClient.post<ReservaTurnoApi>('/horarios/reservas', {
+      horario_id: horarioId,
+      semana_inicio: semanaInicio,
+    });
+    return reservaFromApi(row);
+  },
+
+  async cancelarTurno(id: number): Promise<void> {
+    await httpClient.delete(`/horarios/reservas/${id}`);
   },
 };

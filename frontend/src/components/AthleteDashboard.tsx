@@ -1,59 +1,57 @@
 import { useState } from 'react';
-import { entrenamientoService } from '../services/entrenamientoService';
 import {
   AdaptacionIndividual,
   Deportista,
-  Ejercicio,
   EntrenamientoRealizado,
+  EvolucionRutina,
   HorarioTrabajo,
-  PuntoEvolucion,
 } from '../types/domain';
 import { EvolutionPanel } from './EvolutionPanel';
+import { CalendarioHorarios } from './CalendarioHorarios';
+import { HistorialRegistrosPorDia } from './HistorialRegistrosPorDia';
+import { RutinaTablaPorDias } from './RutinaTablaPorDias';
+import { AgrupacionHistorial, agruparHistorial } from '../utils/historialGrouping';
+import { Pagination } from './Pagination';
+import { usePagination } from '../hooks/usePagination';
 
 interface Props {
   perfil: Deportista | null;
   rutinas: AdaptacionIndividual[];
   historial: EntrenamientoRealizado[];
-  evolucion: PuntoEvolucion[];
-  ejercicios: Ejercicio[];
+  evolucion: EvolucionRutina | null;
   horarios: HorarioTrabajo[];
-  onUpdateEvolucion: (puntos: PuntoEvolucion[]) => void;
   notify: (msg: string, isError?: boolean) => void;
 }
 
 type AthleteTab = 'rutina' | 'historial' | 'evolucion' | 'horarios';
+
+const HISTORY_PAGE_SIZE = 3;
 
 export function AthleteDashboard({
   perfil,
   rutinas,
   historial,
   evolucion,
-  ejercicios,
   horarios,
-  onUpdateEvolucion,
   notify,
 }: Props) {
   const [tab, setTab] = useState<AthleteTab>('rutina');
-  const [selectedEjId, setSelectedEjId] = useState<number | ''>('');
-
-  async function handleFilterEvolucion(ejId: number | '') {
-    setSelectedEjId(ejId);
-    if (!perfil) return;
-    try {
-      const puntos = await entrenamientoService.evolucion(
-        perfil.id,
-        ejId === '' ? undefined : ejId,
-      );
-      onUpdateEvolucion(puntos);
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Error al filtrar evolución.', true);
-    }
-  }
+  const [agrupacionHist, setAgrupacionHist] = useState<AgrupacionHistorial>('semana');
+  const groupedHistory = agruparHistorial(historial, agrupacionHist);
+  const sessionsForPaging = groupedHistory.flatMap((group) => group.sesiones);
+  const pagination = usePagination(sessionsForPaging, HISTORY_PAGE_SIZE);
+  const visibleHistoryGroups = agruparHistorial(pagination.items, agrupacionHist);
+  const sessionsPerGroup = new Map(
+    groupedHistory.map((group) => [group.key, group.sesiones.length]),
+  );
 
   return (
     <>
       <div className="tabs">
-        <button className={`tab ${tab === 'rutina' ? 'active' : ''}`} onClick={() => setTab('rutina')}>
+        <button
+          className={`tab ${tab === 'rutina' ? 'active' : ''}`}
+          onClick={() => setTab('rutina')}
+        >
           Mi Rutina
         </button>
         <button
@@ -82,36 +80,16 @@ export function AthleteDashboard({
             Rutinas asignadas {perfil ? `— ${perfil.nombre}` : ''}{' '}
             {perfil?.objetivo && <span className="badge">{perfil.objetivo}</span>}
           </h3>
-          {rutinas.length === 0 && <p style={{ color: '#64748b' }}>Todavía no tenés rutinas asignadas.</p>}
+          {rutinas.length === 0 && (
+            <p style={{ color: '#64748b' }}>Todavía no tenés rutinas asignadas.</p>
+          )}
           {rutinas.map((r) => (
             <div key={r.id} style={{ marginBottom: 20 }}>
               <h4 style={{ marginBottom: 6 }}>
-                {r.rutinaNombre} {r.notas && <small style={{ color: '#475569' }}>({r.notas})</small>}
+                {r.rutinaNombre}{' '}
+                {r.notas && <small style={{ color: '#475569' }}>({r.notas})</small>}
               </h4>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Orden</th>
-                    <th>Ejercicio</th>
-                    <th>Series</th>
-                    <th>Reps</th>
-                    <th>Carga Objetivo</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {r.ejercicios.map((e, idx) => (
-                    <tr key={idx}>
-                      <td>{e.orden}</td>
-                      <td>{e.ejercicioNombre}</td>
-                      <td>{e.series}</td>
-                      <td>{e.repeticiones}</td>
-                      <td>
-                        {e.cargaObjetivo} {e.unidadCarga}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <RutinaTablaPorDias ejercicios={r.ejercicios} />
             </div>
           ))}
         </div>
@@ -119,50 +97,84 @@ export function AthleteDashboard({
 
       {tab === 'historial' && (
         <div className="card">
-          <h3>Historial de Entrenamientos Realizados</h3>
-          {historial.length === 0 && <p style={{ color: '#64748b' }}>Aún no tenés sesiones registradas.</p>}
-          {historial.map((h) => (
-            <div
-              key={h.id}
-              style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: 12, marginBottom: 12 }}
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: 12,
+              flexWrap: 'wrap',
+              gap: 8,
+            }}
+          >
+            <h3 style={{ margin: 0 }}>Historial de Entrenamientos Realizados</h3>
+            <select
+              style={{ marginBottom: 0, width: 190 }}
+              value={agrupacionHist}
+              onChange={(e) => {
+                setAgrupacionHist(e.target.value as AgrupacionHistorial);
+                pagination.setPage(1);
+              }}
             >
-              <strong>{new Date(h.fecha).toLocaleDateString()}</strong> —{' '}
-              {h.rutinaNombre || 'Sesión libre'}
-              {h.observaciones && <p style={{ margin: '4px 0', color: '#475569' }}>{h.observaciones}</p>}
-              <ul>
-                {h.registros.map((reg, i) => (
-                  <li key={i}>
-                    <strong>{reg.ejercicioNombre}</strong>: {reg.seriesRealizadas}x
-                    {reg.repeticionesRealizadas} — Carga real:{' '}
-                    <strong>
-                      {reg.cargaUtilizada} {reg.unidadCarga}
-                    </strong>
-                    {reg.cargaObjetivoPlanificada !== null && (
-                      <span style={{ color: '#64748b' }}>
-                        {' '}
-                        (Planificado: {reg.cargaObjetivoPlanificada} {reg.unidadCarga})
-                      </span>
-                    )}
-                    {reg.molestias && (
-                      <span style={{ color: '#b91c1c' }}> — Molestia: {reg.molestias}</span>
-                    )}
-                  </li>
-                ))}
-              </ul>
+              <option value="semana">Agrupar por semana</option>
+              <option value="mes">Agrupar por mes</option>
+              <option value="anio">Agrupar por año</option>
+              <option value="ninguna">Sin agrupar</option>
+            </select>
+          </div>
+          {historial.length === 0 && (
+            <p style={{ color: '#64748b' }}>Aún no tenés sesiones registradas.</p>
+          )}
+          {visibleHistoryGroups.map((grupo) => (
+            <div key={grupo.key} style={{ marginBottom: 16 }}>
+              {grupo.titulo && (
+                <div
+                  style={{
+                    background: '#f1f5f9',
+                    padding: '6px 12px',
+                    borderRadius: 8,
+                    fontWeight: 700,
+                    fontSize: 13,
+                    color: '#1e293b',
+                    marginBottom: 10,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <span>{grupo.titulo}</span>
+                  <span>{sessionsPerGroup.get(grupo.key) ?? grupo.sesiones.length} sesión(es)</span>
+                </div>
+              )}
+              {grupo.sesiones.map((h) => (
+                <div
+                  key={h.id}
+                  style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: 12, marginBottom: 12 }}
+                >
+                  <strong>{new Date(h.fecha).toLocaleDateString()}</strong> —{' '}
+                  {h.rutinaNombre || 'Sesión libre'}
+                  {h.observaciones && (
+                    <p style={{ margin: '4px 0', color: '#475569' }}>{h.observaciones}</p>
+                  )}
+                  <HistorialRegistrosPorDia registros={h.registros} />
+                </div>
+              ))}
             </div>
           ))}
+          <Pagination
+            currentPage={pagination.currentPage}
+            totalPages={pagination.totalPages}
+            totalItems={sessionsForPaging.length}
+            pageSize={HISTORY_PAGE_SIZE}
+            ariaLabel="Paginación del historial de entrenamientos"
+            onPageChange={pagination.setPage}
+          />
         </div>
       )}
 
       {tab === 'evolucion' && (
         <div className="card">
-          <h3>Evolución de Desempeño</h3>
-          <EvolutionPanel
-            ejercicios={ejercicios}
-            selectedEjercicioId={selectedEjId}
-            onSelectEjercicio={handleFilterEvolucion}
-            puntos={evolucion}
-          />
+          <h3>Evolución de mi Rutina Vigente</h3>
+          <EvolutionPanel evolucion={evolucion} />
         </div>
       )}
 
@@ -195,6 +207,12 @@ export function AthleteDashboard({
               </tbody>
             </table>
           )}
+          <CalendarioHorarios
+            horarios={horarios}
+            esDeportista
+            deportistaIdActual={perfil?.id}
+            notify={notify}
+          />
         </div>
       )}
     </>
