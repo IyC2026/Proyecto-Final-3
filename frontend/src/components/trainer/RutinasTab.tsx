@@ -13,7 +13,7 @@ import { AutocompleteField } from './AutocompleteField';
 interface Props {
   rutinas: Rutina[];
   ejercicios: Ejercicio[];
-  alumnos: Deportista[];
+  deportistas: Deportista[];
   onReload: () => Promise<void>;
   notify: (msg: string, isError?: boolean) => void;
 }
@@ -29,8 +29,8 @@ const normalizarDia = (dia?: string) => {
   return DIAS_SUGERIDOS.includes(candidato) ? candidato : 'Día 1';
 };
 
-export function RutinasTab({ rutinas, ejercicios, alumnos, onReload, notify }: Props) {
-  const alumnosActivos = alumnos.filter((a) => a.activo);
+export function RutinasTab({ rutinas, ejercicios, deportistas, onReload, notify }: Props) {
+  const deportistasActivos = deportistas.filter((a) => a.activo);
   const rutinasActivas = rutinas.filter((r) => r.activo);
   const defaultEjId = ejercicios[0]?.id ?? 1;
 
@@ -360,7 +360,7 @@ export function RutinasTab({ rutinas, ejercicios, alumnos, onReload, notify }: P
               id="athlete-search"
               label="Deportista activo"
               placeholder="Escribí el nombre o el objetivo"
-              options={alumnosActivos.map((a) => ({
+              options={deportistasActivos.map((a) => ({
                 id: a.id,
                 label: a.nombre,
                 detail: a.objetivo,
@@ -394,7 +394,7 @@ export function RutinasTab({ rutinas, ejercicios, alumnos, onReload, notify }: P
             id="assigned-routines-athlete-search"
             label="Seleccionar Deportista"
             placeholder="Escribí el nombre para buscar"
-            options={alumnos.map((a) => ({
+            options={deportistas.map((a) => ({
               id: a.id,
               label: `${a.nombre}${a.activo ? '' : ' (Desvinculado)'}`,
               detail: a.objetivo,

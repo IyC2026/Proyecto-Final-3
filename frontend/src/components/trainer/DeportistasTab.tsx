@@ -1,19 +1,19 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { alumnoService } from '../../services/alumnoService';
+import { deportistaService } from '../../services/deportistaService';
 import { Deportista } from '../../types/domain';
 
 const PAGE_SIZE = 3;
 
 interface Props {
-  alumnos: Deportista[];
+  deportistas: Deportista[];
   incluirInactivos: boolean;
   onToggleInactivos: (val: boolean) => void;
   onReload: () => Promise<void>;
   notify: (msg: string, isError?: boolean) => void;
 }
 
-export function AlumnosTab({
-  alumnos,
+export function DeportistasTab({
+  deportistas,
   incluirInactivos,
   onToggleInactivos,
   onReload,
@@ -29,9 +29,9 @@ export function AlumnosTab({
   const [passwordId, setPasswordId] = useState<number | null>(null);
   const [newPassword, setNewPassword] = useState('');
   const [page, setPage] = useState(1);
-  const totalPages = Math.ceil(alumnos.length / PAGE_SIZE);
+  const totalPages = Math.ceil(deportistas.length / PAGE_SIZE);
   const currentPage = Math.min(page, Math.max(totalPages, 1));
-  const visibleAlumnos = alumnos.slice(
+  const visibleDeportistas = deportistas.slice(
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE,
   );
@@ -45,7 +45,7 @@ export function AlumnosTab({
   async function handleCreate(e: FormEvent) {
     e.preventDefault();
     try {
-      await alumnoService.crear(
+      await deportistaService.crear(
         nombre,
         email,
         objetivo,
@@ -68,7 +68,7 @@ export function AlumnosTab({
       return;
     }
     try {
-      await alumnoService.cambiarPassword(id, newPassword.trim());
+      await deportistaService.cambiarPassword(id, newPassword.trim());
       setPasswordId(null);
       setNewPassword('');
       notify('Contraseña del deportista actualizada.');
@@ -79,7 +79,7 @@ export function AlumnosTab({
 
   async function handleSaveEdit(id: number) {
     try {
-      await alumnoService.actualizar(id, editNombre, editObjetivo);
+      await deportistaService.actualizar(id, editNombre, editObjetivo);
       setEditingId(null);
       await onReload();
       notify('Datos del deportista actualizados.');
@@ -132,7 +132,7 @@ export function AlumnosTab({
           </label>
         </div>
 
-        {alumnos.length === 0 ? (
+        {deportistas.length === 0 ? (
           <p style={{ color: '#64748b' }}>No hay deportistas registrados.</p>
         ) : (
           <div className="paginated-table-container">
@@ -146,7 +146,7 @@ export function AlumnosTab({
                 </tr>
               </thead>
               <tbody>
-                {visibleAlumnos.map((a) => (
+                {visibleDeportistas.map((a) => (
                   <tr key={a.id}>
                     <td data-label="Deportista">
                       {editingId === a.id ? (
@@ -250,7 +250,7 @@ export function AlumnosTab({
                               className="danger"
                               onClick={async () => {
                                 try {
-                                  await alumnoService.desvincular(a.id);
+                                  await deportistaService.desvincular(a.id);
                                   await onReload();
                                   notify('Deportista pausado/desvinculado (su historial se conserva).');
                                 } catch (err) {
@@ -265,7 +265,7 @@ export function AlumnosTab({
                               type="button"
                               onClick={async () => {
                                 try {
-                                  await alumnoService.reactivar(a.id);
+                                  await deportistaService.reactivar(a.id);
                                   await onReload();
                                   notify('Deportista reactivado.');
                                 } catch (err) {
@@ -289,7 +289,7 @@ export function AlumnosTab({
           <div className="pagination">
             <span>
               Mostrando {(currentPage - 1) * PAGE_SIZE + 1}–
-              {Math.min(currentPage * PAGE_SIZE, alumnos.length)} de {alumnos.length}
+              {Math.min(currentPage * PAGE_SIZE, deportistas.length)} de {deportistas.length}
             </span>
             <nav aria-label="Paginación de deportistas">
               <button

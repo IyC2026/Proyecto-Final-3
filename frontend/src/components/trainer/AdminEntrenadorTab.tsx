@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { alumnoService } from '../../services/alumnoService';
+import { deportistaService } from '../../services/deportistaService';
 import { UsuarioAdminItem, usuarioService } from '../../services/usuarioService';
 import { Deportista } from '../../types/domain';
 
@@ -36,7 +36,7 @@ export function AdminEntrenadorTab({ onReload, notify }: Props) {
     try {
       const [listaEntrenadores, listaDeportistas] = await Promise.all([
         usuarioService.listarEntrenadores(),
-        alumnoService.listar(true),
+        deportistaService.listar(true),
       ]);
       setEntrenadores(listaEntrenadores);
       setDeportistas(listaDeportistas);
@@ -100,7 +100,7 @@ export function AdminEntrenadorTab({ onReload, notify }: Props) {
 
   async function handleCongelarDeportista(dep: Deportista) {
     try {
-      await alumnoService.desvincular(dep.id);
+      await deportistaService.desvincular(dep.id);
       await cargar();
       if (onReload) await onReload();
       notify(`Cuenta de ${dep.nombre} congelada/pausada (su historial se conserva).`);
@@ -111,7 +111,7 @@ export function AdminEntrenadorTab({ onReload, notify }: Props) {
 
   async function handleReactivarDeportista(dep: Deportista) {
     try {
-      await alumnoService.reactivar(dep.id);
+      await deportistaService.reactivar(dep.id);
       await cargar();
       if (onReload) await onReload();
       notify(`Cuenta de ${dep.nombre} reactivada.`);

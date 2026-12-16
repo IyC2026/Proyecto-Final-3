@@ -15,7 +15,7 @@ import { AgrupacionHistorial, agruparHistorial } from '../../utils/historialGrou
 import { AutocompleteField } from './AutocompleteField';
 
 interface Props {
-  alumnos: Deportista[];
+  deportistas: Deportista[];
   ejercicios: Ejercicio[];
   onSaved: (deportistaId: number) => Promise<void>;
   notify: (msg: string, isError?: boolean) => void;
@@ -38,8 +38,8 @@ interface FilaRegistro {
 
 const HISTORY_PAGE_SIZE = 3;
 
-export function SesionTab({ alumnos, ejercicios, onSaved, notify }: Props) {
-  const alumnosActivos = alumnos.filter((a) => a.activo);
+export function SesionTab({ deportistas, ejercicios, onSaved, notify }: Props) {
+  const deportistasActivos = deportistas.filter((a) => a.activo);
   const [deportistaId, setDeportistaId] = useState<number>(0);
   const [adaptaciones, setAdaptaciones] = useState<AdaptacionIndividual[]>([]);
   const [selectedAdaptacionId, setSelectedAdaptacionId] = useState<number>(0);
@@ -216,7 +216,7 @@ export function SesionTab({ alumnos, ejercicios, onSaved, notify }: Props) {
             id="session-athlete-search"
             label="Deportista activo"
             placeholder="Escribí el nombre o el objetivo"
-            options={alumnosActivos.map((a) => ({
+            options={deportistasActivos.map((a) => ({
               id: a.id,
               label: a.nombre,
               detail: a.objetivo,
@@ -477,7 +477,7 @@ export function SesionTab({ alumnos, ejercicios, onSaved, notify }: Props) {
           </>
         ) : (
           <p style={{ color: '#64748b' }}>
-            {alumnosActivos.length === 0
+            {deportistasActivos.length === 0
               ? 'No hay deportistas activos disponibles.'
               : 'Buscá y seleccioná un deportista para cargar la sesión.'}
           </p>

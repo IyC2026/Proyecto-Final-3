@@ -10,7 +10,7 @@ import { LoginDto } from '../dto/auth.dto';
 
 // TODO: la consulta con DataSource para verificar el entrenador activo del deportista
 // debería moverse a infrastructure/validators/usuario.validator.ts o resolverse
-// vía un puerto del contexto gestion-alumnos. Pendiente de refactor.
+// vía un puerto del contexto gestion-deportistas. Pendiente de refactor.
 @Injectable()
 export class LoginUseCase {
   constructor(

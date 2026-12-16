@@ -15,15 +15,15 @@ import { AgrupacionHistorial, agruparHistorial } from '../../utils/historialGrou
 import { AutocompleteField } from './AutocompleteField';
 
 interface Props {
-  alumnos: Deportista[];
+  deportistas: Deportista[];
   ejercicios: Ejercicio[];
   notify: (msg: string, isError?: boolean) => void;
 }
 
 const HISTORY_PAGE_SIZE = 3;
 
-export function SeguimientoTab({ alumnos, ejercicios, notify }: Props) {
-  const [selectedAlumnoId, setSelectedAlumnoId] = useState<number>(0);
+export function SeguimientoTab({ deportistas, ejercicios, notify }: Props) {
+  const [selectedDeportistaId, setSelectedDeportistaId] = useState<number>(0);
   const [selectedEjId, setSelectedEjId] = useState<number | ''>('');
   const [adaptaciones, setAdaptaciones] = useState<AdaptacionIndividual[]>([]);
   const [historial, setHistorial] = useState<EntrenamientoRealizado[]>([]);
@@ -49,9 +49,9 @@ export function SeguimientoTab({ alumnos, ejercicios, notify }: Props) {
   const [editRegistros, setEditRegistros] = useState<RegistroEjercicioInput[]>([]);
 
   useEffect(() => {
-    if (!selectedAlumnoId) return;
-    cargarTodo(selectedAlumnoId, selectedEjId);
-  }, [selectedAlumnoId, selectedEjId]);
+    if (!selectedDeportistaId) return;
+    cargarTodo(selectedDeportistaId, selectedEjId);
+  }, [selectedDeportistaId, selectedEjId]);
 
   useEffect(() => {
     if (historyPage !== currentHistoryPage) {
@@ -101,7 +101,7 @@ export function SeguimientoTab({ alumnos, ejercicios, notify }: Props) {
         registros: editRegistros,
       });
       setEditingSesionId(null);
-      await cargarTodo(selectedAlumnoId, selectedEjId);
+      await cargarTodo(selectedDeportistaId, selectedEjId);
       notify('Registro de entrenamiento actualizado y evolución recalculada.');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Error al actualizar registro.', true);
@@ -117,15 +117,15 @@ export function SeguimientoTab({ alumnos, ejercicios, notify }: Props) {
             id="follow-up-athlete-search"
             label="Seleccionar Deportista"
             placeholder="Escribí el nombre para buscar"
-            options={alumnos.map((a) => ({
+            options={deportistas.map((a) => ({
               id: a.id,
               label: `${a.nombre}${a.activo ? '' : ' (Desvinculado)'}`,
               detail: a.objetivo,
               searchText: a.nombre,
             }))}
-            selectedId={selectedAlumnoId}
+            selectedId={selectedDeportistaId}
             onSelect={(id) => {
-              setSelectedAlumnoId(id);
+              setSelectedDeportistaId(id);
               setHistoryPage(1);
               setEditingSesionId(null);
             }}
@@ -146,7 +146,7 @@ export function SeguimientoTab({ alumnos, ejercicios, notify }: Props) {
 
       <div className="card">
         <h3>Evolución por Rutina Vigente</h3>
-        {selectedAlumnoId ? (
+        {selectedDeportistaId ? (
           <EvolutionPanel evolucion={evolucion} />
         ) : (
           <p style={{ color: '#64748b' }}>Seleccioná un deportista para consultar su evolución.</p>
@@ -170,7 +170,7 @@ export function SeguimientoTab({ alumnos, ejercicios, notify }: Props) {
             <option value="ninguna">Sin agrupar</option>
           </select>
         </div>
-        {!selectedAlumnoId ? (
+        {!selectedDeportistaId ? (
           <p style={{ color: '#64748b' }}>Seleccioná un deportista para consultar su historial.</p>
         ) : historial.length === 0 ? (
           <p style={{ color: '#64748b' }}>Sin sesiones registradas como realizadas.</p>
@@ -324,7 +324,7 @@ export function SeguimientoTab({ alumnos, ejercicios, notify }: Props) {
             </div>
           ))
         )}
-        {selectedAlumnoId && historyPageCount > 1 && (
+        {selectedDeportistaId && historyPageCount > 1 && (
           <div className="pagination">
             <span>
               Mostrando {(currentHistoryPage - 1) * HISTORY_PAGE_SIZE + 1}–

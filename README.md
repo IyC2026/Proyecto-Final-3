@@ -1,25 +1,25 @@
 # Proyecto Final — MVP de Entrenamiento Físico y Seguimiento
 
-Sistema web para la gestión y el seguimiento del entrenamiento físico por parte de un **Personal Trainer** y sus **Deportistas**, construido aplicando **Domain-Driven Design (DDD)**, **SOLID**, **KISS** y **Spec-Driven Development (EARS)**.
+Sistema web para la gestión y el seguimiento del entrenamiento físico para un **Entrenador Personal**, sus **Deportistas** y un rol **Administrador**, construido aplicando **Domain-Driven Design (DDD)**, **CQS** y **SOLID**.
 
 ---
 
 ## Estructura del proyecto
 
 ```text
-ProyectoFinal/
-├── .kiro/
-│   ├── specs/entrenamiento/         # Spec-Driven Development (EARS)
-│   │   ├── requirements.md          # Historias de usuario, criterios EARS y trazabilidad R1–R19
-│   │   ├── design.md                # Arquitectura DDD, capas, módulos y flujo de datos
-│   │   └── tasks.md                 # Tareas de implementación completadas
-│   └── steering/
-│       └── lenguaje-ubicuo.md       # Glosario del Lenguaje Ubicuo del proyecto
-├── docs/                            # Artefactos de Ingeniería de Software
-│   ├── analisis-dominio-12-pasos.md # Análisis completo (Pasos 1 a 12, CQS, escenarios, API)
-│   └── adr-decisiones.md            # Architecture Decision Records (justificación técnica)
+Proyecto-Final-3/
 ├── backend/                         # API REST NestJS + DDD puro + TypeORM (SQLite/MySQL)
-└── frontend/                        # SPA React + Vite + TypeScript (Services por Bounded Context)
+│   └── src/
+│       ├── contexts/                # 6 Bounded Contexts (domain / application / infrastructure)
+│       │   ├── acceso-usuarios/
+│       │   ├── gestion-deportistas/
+│       │   ├── catalogo-ejercicios/
+│       │   ├── planificacion-rutinas/
+│       │   ├── seguimiento-entrenamiento/
+│       │   └── gestion-horarios/
+│       ├── shared/                  # Value Objects, Guards JWT/Roles y Exception Filter
+│       └── seed/                    # Datos iniciales de demostración
+└── frontend/                        # SPA React + Vite + TypeScript (6 services por contexto)
 ```
 
 ---
@@ -37,12 +37,12 @@ npm run start:dev
 - Base de datos por defecto: **SQLite** (`data/entrenamiento.sqlite`), se crea y se siembra automáticamente en el primer arranque.
 - Opcional MySQL: levantar `docker-compose up -d` y configurar `DB_TYPE=mysql` en `.env`.
 
-### 2. Tests (Unitarios de Dominio + Integración E2E)
+### 2. Tests (Unitarios + Integración E2E)
 ```bash
 cd backend
 npm test
 ```
-Ejecuta 5 suites (16 tests) que verifican Value Objects, Agregados, Entidades de soporte y el cumplimiento end-to-end de las reglas **R1–R19** contra SQLite en memoria.
+Ejecuta **27 suites (80 tests)** que verifican Value Objects, Agregados, Casos de Uso, Validadores y el cumplimiento end-to-end de las reglas de negocio (**R1–R22**) contra SQLite en memoria (`npm run test:cov` para reporte de cobertura).
 
 ### 3. Frontend
 ```bash
