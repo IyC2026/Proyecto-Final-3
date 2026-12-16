@@ -1,4 +1,7 @@
-import { Ejercicio, IEjercicioRepository } from '../../../catalogo-ejercicios/domain/ejercicio.domain';
+import {
+  Ejercicio,
+  IEjercicioRepository,
+} from '../../../catalogo-ejercicios/domain/ejercicio.domain';
 import {
   Deportista,
   IDeportistaRepository,
@@ -9,7 +12,6 @@ import {
   IRutinaRepository,
 } from '../../../planificacion-rutinas/domain/rutina.domain';
 import {
-  ENTRENAMIENTO_REPOSITORY,
   EntrenamientoRealizado,
   IEntrenamientoRepository,
   RegistroEjercicio,
@@ -114,11 +116,7 @@ describe('EntrenamientoQueryService', () => {
     entrenamientoRepo.findHistorialByDeportistaId.mockResolvedValue([entrenamiento]);
     rutinaRepo.findAdaptacionesByDeportistaId.mockResolvedValue([adaptacion]);
 
-    const resultado = await queryService.consultarEvolucion(
-      5,
-      { id: 50, rol: 'DEPORTISTA' },
-      999,
-    );
+    const resultado = await queryService.consultarEvolucion(5, { id: 50, rol: 'DEPORTISTA' }, 999);
 
     expect(resultado.total_sesiones).toBe(1);
     expect(resultado.volumen_por_categoria).toEqual([

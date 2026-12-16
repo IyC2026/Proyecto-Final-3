@@ -1,17 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
-import {
-  EntityNotFoundDomainException,
-  ForbiddenDomainException,
-} from '../../../../shared/domain/exceptions/domain.exception';
+import { EntityNotFoundDomainException } from '../../../../shared/domain/exceptions/domain.exception';
 import { ActorContext } from '../../../../shared/application/actor-context';
 import {
   IUsuarioRepository,
   USUARIO_REPOSITORY,
 } from '../../../acceso-usuarios/domain/usuario.domain';
-import {
-  DEPORTISTA_REPOSITORY,
-  IDeportistaRepository,
-} from '../../domain/deportista.domain';
+import { DEPORTISTA_REPOSITORY, IDeportistaRepository } from '../../domain/deportista.domain';
 import { DeportistaAccesoValidator } from '../../domain/validators/deportista-acceso.validator';
 import { DeportistaMapper } from '../mappers/deportista.mapper';
 

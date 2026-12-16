@@ -1,24 +1,17 @@
-import { Inject, Injectable, Optional, UnauthorizedException } from '@nestjs/common';
+import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
-import { DataSource } from 'typeorm';
-import {
-  IUsuarioRepository,
-  USUARIO_REPOSITORY,
-} from '../../domain/usuario.domain';
+import { IUsuarioRepository, USUARIO_REPOSITORY } from '../../domain/usuario.domain';
 import { LoginDto } from '../dto/auth.dto';
+import { LoginValidator } from '../../infrastructure/validators/login.validator';
 
-// TODO: la consulta con DataSource para verificar el entrenador activo del deportista
-// debería moverse a infrastructure/validators/usuario.validator.ts o resolverse
-// vía un puerto del contexto gestion-deportistas. Pendiente de refactor.
 @Injectable()
 export class LoginUseCase {
   constructor(
     @Inject(USUARIO_REPOSITORY)
     private readonly usuarioRepo: IUsuarioRepository,
     private readonly jwtService: JwtService,
-    @Optional()
-    private readonly dataSource?: DataSource,
+    private readonly loginValidator: LoginValidator,
   ) {}
 
   async execute(dto: LoginDto) {
@@ -35,20 +28,8 @@ export class LoginUseCase {
         'Cuenta pausada por falta de pago. Contactá al administrador.',
       );
     }
-    if (usuario.rol === 'DEPORTISTA' && this.dataSource?.isInitialized) {
-      const rows = await this.dataSource.query(
-        `SELECT u.activo AS entrenador_activo
-         FROM deportistas d
-         INNER JOIN usuarios u ON u.id = d.entrenador_id
-         WHERE d.usuario_id = ?
-         LIMIT 1`,
-        [usuario.id],
-      );
-      if (rows.length > 0 && !rows[0].entrenador_activo) {
-        throw new UnauthorizedException(
-          'El servicio del entrenador se encuentra pausado por falta de pago. Contactá al administrador.',
-        );
-      }
+    if (usuario.rol === 'DEPORTISTA') {
+      await this.loginValidator.validarEntrenadorActivo(usuario.id!);
     }
     const payload = {
       sub: usuario.id,
