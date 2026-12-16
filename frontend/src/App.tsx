@@ -148,7 +148,10 @@ export function App() {
 
       <main className="container">
         {error && (
-          <div className="alert error" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div
+            className="alert error"
+            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+          >
             <span>{error}</span>
             {connectionError && (
               <button
@@ -170,9 +173,7 @@ export function App() {
             rutinas={misRutinas}
             historial={historial}
             evolucion={evolucion}
-            ejercicios={ejercicios}
             horarios={horarios}
-            onUpdateEvolucion={setEvolucion}
             notify={notify}
           />
         ) : (

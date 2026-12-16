@@ -33,17 +33,15 @@ export function agruparHistorial(
   agrupacion: AgrupacionHistorial,
 ): Array<{ key: string; titulo: string; sesiones: EntrenamientoRealizado[] }> {
   if (agrupacion === 'ninguna') {
-    return historial.length > 0
-      ? [{ key: 'todas', titulo: '', sesiones: historial }]
-      : [];
+    return historial.length > 0 ? [{ key: 'todas', titulo: '', sesiones: historial }] : [];
   }
 
   const grupos = new Map<string, { titulo: string; sesiones: EntrenamientoRealizado[] }>();
 
   for (const h of historial) {
     const fecha = new Date(h.fecha);
-    let key = '';
-    let titulo = '';
+    let key: string;
+    let titulo: string;
 
     if (agrupacion === 'anio') {
       const year = fecha.getFullYear();
@@ -53,9 +51,7 @@ export function agruparHistorial(
       const year = fecha.getFullYear();
       const month = String(fecha.getMonth() + 1).padStart(2, '0');
       key = `${year}-${month}`;
-      titulo = capitalizar(
-        fecha.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' }),
-      );
+      titulo = capitalizar(fecha.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' }));
     } else {
       const sem = obtenerSemanaLunesADomingo(fecha);
       key = sem.key;

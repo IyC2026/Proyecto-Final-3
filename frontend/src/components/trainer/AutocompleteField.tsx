@@ -58,7 +58,9 @@ export function AutocompleteField({
     } else if (event.key === 'ArrowUp' && suggestions.length > 0) {
       event.preventDefault();
       setIsOpen(true);
-      setActiveIndex((index) => (isOpen ? (index - 1 + suggestions.length) % suggestions.length : 0));
+      setActiveIndex((index) =>
+        isOpen ? (index - 1 + suggestions.length) % suggestions.length : 0,
+      );
     } else if (event.key === 'Enter' && isOpen && suggestions[activeIndex]) {
       event.preventDefault();
       selectOption(suggestions[activeIndex]);

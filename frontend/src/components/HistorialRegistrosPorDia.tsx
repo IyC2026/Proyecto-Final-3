@@ -24,7 +24,7 @@ export const HistorialRegistrosPorDia: React.FC<Props> = ({ registros }) => {
 
   const mapa = new Map<string, RegistroEjercicio[]>();
   for (const reg of realizados) {
-    const dia = reg.esExtra ? 'Extra' : (reg.dia?.trim() || 'Día 1');
+    const dia = reg.esExtra ? 'Extra' : reg.dia?.trim() || 'Día 1';
     const list = mapa.get(dia) || [];
     list.push(reg);
     mapa.set(dia, list);
@@ -98,7 +98,10 @@ export const HistorialRegistrosPorDia: React.FC<Props> = ({ registros }) => {
                     <span className="error-text">✗ No realizado</span>
                   )}
                   {reg.molestias && (
-                    <div className="error-text" style={{ fontSize: '0.85em', marginTop: '0.15rem' }}>
+                    <div
+                      className="error-text"
+                      style={{ fontSize: '0.85em', marginTop: '0.15rem' }}
+                    >
                       Molestia: {reg.molestias}
                     </div>
                   )}
