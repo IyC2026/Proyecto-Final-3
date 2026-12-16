@@ -81,7 +81,10 @@ export function RutinasTab({ rutinas, ejercicios, deportistas, onReload, notify 
 
   useEffect(() => {
     if (verEliminadas) {
-      rutinaService.listar(true).then(setTodasRutinas).catch(() => {});
+      rutinaService
+        .listar(true)
+        .then(setTodasRutinas)
+        .catch(() => {});
     } else {
       setTodasRutinas(rutinas);
     }
@@ -256,7 +259,14 @@ export function RutinasTab({ rutinas, ejercicios, deportistas, onReload, notify 
             <label>Descripción</label>
             <input value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: 8,
+              }}
+            >
               <strong style={{ fontSize: 13 }}>Ejercicios por día</strong>
               <button type="button" className="secondary" onClick={() => agregarFila()}>
                 + Agregar ejercicio
@@ -312,7 +322,9 @@ export function RutinasTab({ rutinas, ejercicios, deportistas, onReload, notify 
                         type="number"
                         min={1}
                         value={f.repeticiones}
-                        onChange={(e) => actualizarFila(idx, { repeticiones: Number(e.target.value) })}
+                        onChange={(e) =>
+                          actualizarFila(idx, { repeticiones: Number(e.target.value) })
+                        }
                       />
                     </div>
                   </div>
@@ -344,7 +356,8 @@ export function RutinasTab({ rutinas, ejercicios, deportistas, onReload, notify 
         <div className="card">
           <h3>Asociar Rutina a Deportista</h3>
           <p style={{ fontSize: 13, color: '#64748b', marginTop: 0 }}>
-            Elegí una rutina base y asignala a un deportista. Si querés personalizarla o agregarle notas, hacelo luego desde la sección de abajo.
+            Elegí una rutina base y asignala a un deportista. Si querés personalizarla o agregarle
+            notas, hacelo luego desde la sección de abajo.
           </p>
           <form onSubmit={handleAsociarRutina}>
             <AutocompleteField
@@ -376,9 +389,20 @@ export function RutinasTab({ rutinas, ejercicios, deportistas, onReload, notify 
       </div>
 
       <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 12,
+            flexWrap: 'wrap',
+            gap: 8,
+          }}
+        >
           <h3 style={{ margin: 0 }}>Rutina Asignada por Deportista</h3>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, fontWeight: 500 }}>
+          <label
+            style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, fontWeight: 500 }}
+          >
             <input
               type="checkbox"
               style={{ width: 'auto', margin: 0 }}
@@ -429,9 +453,7 @@ export function RutinasTab({ rutinas, ejercicios, deportistas, onReload, notify 
                   }}
                 >
                   <div
-                    onClick={() =>
-                      setAsigExpandidas((prev) => ({ ...prev, [a.id]: !prev[a.id] }))
-                    }
+                    onClick={() => setAsigExpandidas((prev) => ({ ...prev, [a.id]: !prev[a.id] }))}
                     style={{
                       display: 'flex',
                       justifyContent: 'space-between',
@@ -509,193 +531,188 @@ export function RutinasTab({ rutinas, ejercicios, deportistas, onReload, notify 
                     </div>
                   </div>
 
-                  {editingAsigId === a.id && (() => {
-                    const updateRow = (
-                      flatIdx: number,
-                      patch: Partial<EjercicioPlanificadoInput>,
-                    ) => {
-                      setEditAsigFilas((prev) => {
-                        const next = prev.map((x, i) => (i === flatIdx ? { ...x, ...patch } : x));
-                        return patch.dia !== undefined ? recalcularOrdenPorDia(next) : next;
-                      });
-                    };
+                  {editingAsigId === a.id &&
+                    (() => {
+                      const updateRow = (
+                        flatIdx: number,
+                        patch: Partial<EjercicioPlanificadoInput>,
+                      ) => {
+                        setEditAsigFilas((prev) => {
+                          const next = prev.map((x, i) => (i === flatIdx ? { ...x, ...patch } : x));
+                          return patch.dia !== undefined ? recalcularOrdenPorDia(next) : next;
+                        });
+                      };
 
-                    const agregarEjercicioAdaptacion = () => {
-                      const ultimoDia = normalizarDia(
-                        editAsigFilas[editAsigFilas.length - 1]?.dia,
-                      );
-                      setEditAsigFilas((prev) =>
-                        recalcularOrdenPorDia([
-                          ...prev,
-                          {
-                            ejercicioId: defaultEjId,
-                            dia: ultimoDia,
-                            series: 3,
-                            repeticiones: 10,
-                            cargaObjetivo: 20,
-                            unidadCarga: 'kg',
-                            orden: 1,
-                            nota: '',
-                          },
-                        ]),
-                      );
-                    };
+                      const agregarEjercicioAdaptacion = () => {
+                        const ultimoDia = normalizarDia(
+                          editAsigFilas[editAsigFilas.length - 1]?.dia,
+                        );
+                        setEditAsigFilas((prev) =>
+                          recalcularOrdenPorDia([
+                            ...prev,
+                            {
+                              ejercicioId: defaultEjId,
+                              dia: ultimoDia,
+                              series: 3,
+                              repeticiones: 10,
+                              cargaObjetivo: 20,
+                              unidadCarga: 'kg',
+                              orden: 1,
+                              nota: '',
+                            },
+                          ]),
+                        );
+                      };
 
-                    const quitarEjercicioAdaptacion = (flatIdx: number) => {
-                      setEditAsigFilas((prev) =>
-                        recalcularOrdenPorDia(prev.filter((_, i) => i !== flatIdx)),
-                      );
-                    };
+                      const quitarEjercicioAdaptacion = (flatIdx: number) => {
+                        setEditAsigFilas((prev) =>
+                          recalcularOrdenPorDia(prev.filter((_, i) => i !== flatIdx)),
+                        );
+                      };
 
-                    return (
-                      <form
-                        onSubmit={(e) => handleGuardarAdaptacion(e, a.id)}
-                        style={{
-                          marginTop: 12,
-                          paddingTop: 12,
-                          borderTop: '1px solid #cbd5e1',
-                        }}
-                      >
-                        <div
+                      return (
+                        <form
+                          onSubmit={(e) => handleGuardarAdaptacion(e, a.id)}
                           style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            marginBottom: 10,
-                            flexWrap: 'wrap',
-                            gap: 8,
+                            marginTop: 12,
+                            paddingTop: 12,
+                            borderTop: '1px solid #cbd5e1',
                           }}
                         >
-                          <h4 style={{ margin: 0 }}>
-                            Adaptar rutina asignada
-                          </h4>
-                          <button
-                            type="button"
-                            className="secondary"
-                            onClick={agregarEjercicioAdaptacion}
+                          <div
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              marginBottom: 10,
+                              flexWrap: 'wrap',
+                              gap: 8,
+                            }}
                           >
-                            + Agregar ejercicio
-                          </button>
-                        </div>
+                            <h4 style={{ margin: 0 }}>Adaptar rutina asignada</h4>
+                            <button
+                              type="button"
+                              className="secondary"
+                              onClick={agregarEjercicioAdaptacion}
+                            >
+                              + Agregar ejercicio
+                            </button>
+                          </div>
 
-                        <table>
-                          <thead>
-                            <tr>
-                              <th style={{ width: '13%' }}>Día</th>
-                              <th style={{ width: '7%' }}>Orden</th>
-                              <th>Ejercicio y Nota</th>
-                              <th style={{ width: '10%' }}>Series</th>
-                              <th style={{ width: '10%' }}>Reps</th>
-                              <th style={{ width: '6%' }}></th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {editAsigFilas.map((item, flatIdx) => (
-                              <tr key={flatIdx}>
-                                <td>
-                                  <select
-                                    style={{ marginBottom: 0 }}
-                                    value={normalizarDia(item.dia)}
-                                    onChange={(e) =>
-                                      updateRow(flatIdx, { dia: e.target.value })
-                                    }
-                                  >
-                                    {DIAS_SUGERIDOS.map((d) => (
-                                      <option key={d} value={d}>
-                                        {d}
-                                      </option>
-                                    ))}
-                                  </select>
-                                </td>
-                                <td style={{ verticalAlign: 'middle' }}>#{item.orden}</td>
-                                <td>
-                                  <select
-                                    style={{ marginBottom: 6 }}
-                                    value={item.ejercicioId}
-                                    onChange={(e) =>
-                                      updateRow(flatIdx, {
-                                        ejercicioId: Number(e.target.value),
-                                      })
-                                    }
-                                  >
-                                    {ejercicios.map((ej) => (
-                                      <option key={ej.id} value={ej.id}>
-                                        {ej.nombre} ({ej.grupoMuscular})
-                                      </option>
-                                    ))}
-                                  </select>
-                                  <input
-                                    style={{ marginBottom: 0, fontSize: 12 }}
-                                    value={item.nota || ''}
-                                    onChange={(e) =>
-                                      updateRow(flatIdx, { nota: e.target.value })
-                                    }
-                                    placeholder="Nota para este ejercicio (ej. pausa 2 seg / bajar peso)"
-                                  />
-                                </td>
-                                <td>
-                                  <input
-                                    type="number"
-                                    min={1}
-                                    style={{ marginBottom: 0 }}
-                                    value={item.series}
-                                    onChange={(e) =>
-                                      updateRow(flatIdx, { series: Number(e.target.value) })
-                                    }
-                                  />
-                                </td>
-                                <td>
-                                  <input
-                                    type="number"
-                                    min={1}
-                                    style={{ marginBottom: 0 }}
-                                    value={item.repeticiones}
-                                    onChange={(e) =>
-                                      updateRow(flatIdx, {
-                                        repeticiones: Number(e.target.value),
-                                      })
-                                    }
-                                  />
-                                </td>
-                                <td style={{ verticalAlign: 'middle' }}>
-                                  {editAsigFilas.length > 1 && (
-                                    <button
-                                      type="button"
-                                      className="danger"
-                                      title="Quitar ejercicio"
-                                      onClick={() => quitarEjercicioAdaptacion(flatIdx)}
-                                    >
-                                      X
-                                    </button>
-                                  )}
-                                </td>
+                          <table>
+                            <thead>
+                              <tr>
+                                <th style={{ width: '13%' }}>Día</th>
+                                <th style={{ width: '7%' }}>Orden</th>
+                                <th>Ejercicio y Nota</th>
+                                <th style={{ width: '10%' }}>Series</th>
+                                <th style={{ width: '10%' }}>Reps</th>
+                                <th style={{ width: '6%' }}></th>
                               </tr>
-                            ))}
-                          </tbody>
-                        </table>
+                            </thead>
+                            <tbody>
+                              {editAsigFilas.map((item, flatIdx) => (
+                                <tr key={flatIdx}>
+                                  <td>
+                                    <select
+                                      style={{ marginBottom: 0 }}
+                                      value={normalizarDia(item.dia)}
+                                      onChange={(e) => updateRow(flatIdx, { dia: e.target.value })}
+                                    >
+                                      {DIAS_SUGERIDOS.map((d) => (
+                                        <option key={d} value={d}>
+                                          {d}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </td>
+                                  <td style={{ verticalAlign: 'middle' }}>#{item.orden}</td>
+                                  <td>
+                                    <select
+                                      style={{ marginBottom: 6 }}
+                                      value={item.ejercicioId}
+                                      onChange={(e) =>
+                                        updateRow(flatIdx, {
+                                          ejercicioId: Number(e.target.value),
+                                        })
+                                      }
+                                    >
+                                      {ejercicios.map((ej) => (
+                                        <option key={ej.id} value={ej.id}>
+                                          {ej.nombre} ({ej.grupoMuscular})
+                                        </option>
+                                      ))}
+                                    </select>
+                                    <input
+                                      style={{ marginBottom: 0, fontSize: 12 }}
+                                      value={item.nota || ''}
+                                      onChange={(e) => updateRow(flatIdx, { nota: e.target.value })}
+                                      placeholder="Nota para este ejercicio (ej. pausa 2 seg / bajar peso)"
+                                    />
+                                  </td>
+                                  <td>
+                                    <input
+                                      type="number"
+                                      min={1}
+                                      style={{ marginBottom: 0 }}
+                                      value={item.series}
+                                      onChange={(e) =>
+                                        updateRow(flatIdx, { series: Number(e.target.value) })
+                                      }
+                                    />
+                                  </td>
+                                  <td>
+                                    <input
+                                      type="number"
+                                      min={1}
+                                      style={{ marginBottom: 0 }}
+                                      value={item.repeticiones}
+                                      onChange={(e) =>
+                                        updateRow(flatIdx, {
+                                          repeticiones: Number(e.target.value),
+                                        })
+                                      }
+                                    />
+                                  </td>
+                                  <td style={{ verticalAlign: 'middle' }}>
+                                    {editAsigFilas.length > 1 && (
+                                      <button
+                                        type="button"
+                                        className="danger"
+                                        title="Quitar ejercicio"
+                                        onClick={() => quitarEjercicioAdaptacion(flatIdx)}
+                                      >
+                                        X
+                                      </button>
+                                    )}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
 
-                        <div style={{ marginTop: 12 }}>
-                          <label>Notas generales de la adaptación</label>
-                          <input
-                            value={editAsigNotas}
-                            onChange={(e) => setEditAsigNotas(e.target.value)}
-                            placeholder="Ej. Progresión de cargas semana 2"
-                          />
-                        </div>
+                          <div style={{ marginTop: 12 }}>
+                            <label>Notas generales de la adaptación</label>
+                            <input
+                              value={editAsigNotas}
+                              onChange={(e) => setEditAsigNotas(e.target.value)}
+                              placeholder="Ej. Progresión de cargas semana 2"
+                            />
+                          </div>
 
-                        <div style={{ display: 'flex', gap: 8 }}>
-                          <button type="submit">Guardar adaptación</button>
-                          <button
-                            type="button"
-                            className="secondary"
-                            onClick={() => setEditingAsigId(null)}
-                          >
-                            Cancelar
-                          </button>
-                        </div>
-                      </form>
-                    );
-                  })()}
+                          <div style={{ display: 'flex', gap: 8 }}>
+                            <button type="submit">Guardar adaptación</button>
+                            <button
+                              type="button"
+                              className="secondary"
+                              onClick={() => setEditingAsigId(null)}
+                            >
+                              Cancelar
+                            </button>
+                          </div>
+                        </form>
+                      );
+                    })()}
 
                   {expandida && editingAsigId !== a.id && (
                     <div style={{ marginTop: 10 }}>
@@ -709,9 +726,18 @@ export function RutinasTab({ rutinas, ejercicios, deportistas, onReload, notify 
       </div>
 
       <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 12,
+          }}
+        >
           <h3 style={{ margin: 0 }}>Rutinas Base existentes</h3>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, fontWeight: 500 }}>
+          <label
+            style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, fontWeight: 500 }}
+          >
             <input
               type="checkbox"
               style={{ width: 'auto', margin: 0 }}
@@ -770,13 +796,14 @@ export function RutinasTab({ rutinas, ejercicios, deportistas, onReload, notify 
                     </div>
                   </div>
 
-                  <div
-                    style={{ display: 'flex', gap: 6 }}
-                    onClick={(e) => e.stopPropagation()}
-                  >
+                  <div style={{ display: 'flex', gap: 6 }} onClick={(e) => e.stopPropagation()}>
                     {r.activo ? (
                       <>
-                        <button type="button" className="secondary" onClick={() => iniciarEdicionRutina(r)}>
+                        <button
+                          type="button"
+                          className="secondary"
+                          onClick={() => iniciarEdicionRutina(r)}
+                        >
                           Editar base
                         </button>
                         <button
@@ -786,9 +813,14 @@ export function RutinasTab({ rutinas, ejercicios, deportistas, onReload, notify 
                             try {
                               await rutinaService.eliminar(r.id);
                               await onReload();
-                              notify(`Rutina "${r.nombre}" eliminada (el historial pasado se conserva — R13).`);
+                              notify(
+                                `Rutina "${r.nombre}" eliminada (el historial pasado se conserva — R13).`,
+                              );
                             } catch (err) {
-                              notify(err instanceof Error ? err.message : 'Error al eliminar rutina.', true);
+                              notify(
+                                err instanceof Error ? err.message : 'Error al eliminar rutina.',
+                                true,
+                              );
                             }
                           }}
                         >
@@ -804,7 +836,10 @@ export function RutinasTab({ rutinas, ejercicios, deportistas, onReload, notify 
                             await onReload();
                             notify(`Rutina "${r.nombre}" reactivada.`);
                           } catch (err) {
-                            notify(err instanceof Error ? err.message : 'Error al reactivar rutina.', true);
+                            notify(
+                              err instanceof Error ? err.message : 'Error al reactivar rutina.',
+                              true,
+                            );
                           }
                         }}
                       >

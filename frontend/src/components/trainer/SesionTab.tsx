@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { entrenamientoService } from '../../services/entrenamientoService';
 import { rutinaService } from '../../services/rutinaService';
 import {
@@ -6,7 +6,6 @@ import {
   Deportista,
   Ejercicio,
   EntrenamientoRealizado,
-  Rutina,
   UnidadCarga,
 } from '../../types/domain';
 import { RutinaTablaPorDias } from '../RutinaTablaPorDias';
@@ -65,57 +64,12 @@ export function SesionTab({ deportistas, ejercicios, onSaved, notify }: Props) {
   );
 
   useEffect(() => {
-    if (!deportistaId) return;
-    cargarContextoDeportista(deportistaId);
-  }, [deportistaId]);
-
-  useEffect(() => {
     if (historyPage !== currentHistoryPage) {
       setHistoryPage(currentHistoryPage);
     }
   }, [currentHistoryPage, historyPage]);
 
-  async function cargarContextoDeportista(depId: number) {
-    try {
-      const [adaps, enProg, hist] = await Promise.all([
-        rutinaService.listarPorDeportista(depId),
-        entrenamientoService.listarEnProgreso(depId),
-        entrenamientoService.historial(depId),
-      ]);
-      setAdaptaciones(adaps);
-      setSesionesEnProgreso(enProg);
-      setHistorial(hist);
-      setSesionActiva(null);
-      if (adaps.length > 0) {
-        setSelectedAdaptacionId(adaps[0].id);
-        setDiaFiltro('TODOS');
-        precargarDesdeAdaptacion(adaps[0], 'TODOS');
-      } else {
-        setSelectedAdaptacionId(0);
-        setFilas(
-          ejercicios[0]
-            ? [
-                {
-                  completado: true,
-                  ejercicioId: ejercicios[0].id,
-                  ejercicioNombre: ejercicios[0].nombre,
-                  seriesRealizadas: 3,
-                  repeticionesRealizadas: 10,
-                  cargaObjetivoPlanificada: null,
-                  cargaUtilizada: 0,
-                  unidadCarga: 'kg',
-                  molestias: '',
-                },
-              ]
-            : [],
-        );
-      }
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Error al cargar datos de sesión.', true);
-    }
-  }
-
-  function precargarDesdeAdaptacion(adapt: AdaptacionIndividual, dia = 'TODOS') {
+  const precargarDesdeAdaptacion = useCallback((adapt: AdaptacionIndividual, dia = 'TODOS') => {
     const filtrados =
       dia === 'TODOS'
         ? adapt.ejercicios
@@ -136,7 +90,55 @@ export function SesionTab({ deportistas, ejercicios, onSaved, notify }: Props) {
         molestias: '',
       })),
     );
-  }
+  }, []);
+
+  const cargarContextoDeportista = useCallback(
+    async (depId: number) => {
+      try {
+        const [adaps, enProg, hist] = await Promise.all([
+          rutinaService.listarPorDeportista(depId),
+          entrenamientoService.listarEnProgreso(depId),
+          entrenamientoService.historial(depId),
+        ]);
+        setAdaptaciones(adaps);
+        setSesionesEnProgreso(enProg);
+        setHistorial(hist);
+        setSesionActiva(null);
+        if (adaps.length > 0) {
+          setSelectedAdaptacionId(adaps[0].id);
+          setDiaFiltro('TODOS');
+          precargarDesdeAdaptacion(adaps[0], 'TODOS');
+        } else {
+          setSelectedAdaptacionId(0);
+          setFilas(
+            ejercicios[0]
+              ? [
+                  {
+                    completado: true,
+                    ejercicioId: ejercicios[0].id,
+                    ejercicioNombre: ejercicios[0].nombre,
+                    seriesRealizadas: 3,
+                    repeticionesRealizadas: 10,
+                    cargaObjetivoPlanificada: null,
+                    cargaUtilizada: 0,
+                    unidadCarga: 'kg',
+                    molestias: '',
+                  },
+                ]
+              : [],
+          );
+        }
+      } catch (err) {
+        notify(err instanceof Error ? err.message : 'Error al cargar datos de sesión.', true);
+      }
+    },
+    [ejercicios, notify, precargarDesdeAdaptacion],
+  );
+
+  useEffect(() => {
+    if (!deportistaId) return;
+    cargarContextoDeportista(deportistaId);
+  }, [deportistaId, cargarContextoDeportista]);
 
   async function handleFinalizarOGuardar() {
     const filasRealizadas = filas.filter((f) => f.completado);
@@ -234,7 +236,8 @@ export function SesionTab({ deportistas, ejercicios, onSaved, notify }: Props) {
           <>
             {adaptaciones.length === 0 ? (
               <div className="row-box" style={{ marginBottom: 16, color: '#64748b' }}>
-                Este deportista no tiene rutina asignada actualmente. Podés registrar una sesión libre abajo.
+                Este deportista no tiene rutina asignada actualmente. Podés registrar una sesión
+                libre abajo.
               </div>
             ) : (
               (() => {
@@ -327,9 +330,13 @@ export function SesionTab({ deportistas, ejercicios, onSaved, notify }: Props) {
             )}
 
             {sesionesEnProgreso.length > 0 && !sesionActiva && (
-              <div className="alert ok" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div
+                className="alert ok"
+                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+              >
                 <span>
-                  Hay {sesionesEnProgreso.length} sesión(es) pendiente(s) sin marcar como terminada para este deportista.
+                  Hay {sesionesEnProgreso.length} sesión(es) pendiente(s) sin marcar como terminada
+                  para este deportista.
                 </span>
                 <button
                   type="button"
@@ -344,7 +351,15 @@ export function SesionTab({ deportistas, ejercicios, onSaved, notify }: Props) {
               </div>
             )}
 
-            <div style={{ display: 'flex', gap: 8, marginBottom: 16, alignItems: 'center', flexWrap: 'wrap' }}>
+            <div
+              style={{
+                display: 'flex',
+                gap: 8,
+                marginBottom: 16,
+                alignItems: 'center',
+                flexWrap: 'wrap',
+              }}
+            >
               {sesionActiva && (
                 <span className="badge" style={{ padding: '6px 12px', fontSize: 13 }}>
                   Continuando sesión #{sesionActiva.id}
@@ -358,7 +373,15 @@ export function SesionTab({ deportistas, ejercicios, onSaved, notify }: Props) {
             {filas.map((f, idx) =>
               f.dia !== undefined ? null : (
                 <div key={idx} className="row-box">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, marginBottom: 6 }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'flex-start',
+                      gap: 8,
+                      marginBottom: 6,
+                    }}
+                  >
                     <span className="badge">Ejercicio extra</span>
 
                     <div style={{ flex: 1, minWidth: 0 }}>
@@ -425,7 +448,9 @@ export function SesionTab({ deportistas, ejercicios, onSaved, notify }: Props) {
                         onChange={(e) =>
                           setFilas((prev) =>
                             prev.map((x, i) =>
-                              i === idx ? { ...x, repeticionesRealizadas: Number(e.target.value) } : x,
+                              i === idx
+                                ? { ...x, repeticionesRealizadas: Number(e.target.value) }
+                                : x,
                             ),
                           )
                         }
@@ -453,7 +478,9 @@ export function SesionTab({ deportistas, ejercicios, onSaved, notify }: Props) {
                         value={f.molestias}
                         onChange={(e) =>
                           setFilas((prev) =>
-                            prev.map((x, i) => (i === idx ? { ...x, molestias: e.target.value } : x)),
+                            prev.map((x, i) =>
+                              i === idx ? { ...x, molestias: e.target.value } : x,
+                            ),
                           )
                         }
                         placeholder="Ej. leve molestia lumbar"
@@ -482,103 +509,121 @@ export function SesionTab({ deportistas, ejercicios, onSaved, notify }: Props) {
               : 'Buscá y seleccioná un deportista para cargar la sesión.'}
           </p>
         )}
-    </div>
-
-    <div className="card">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
-        <h3 style={{ margin: 0 }}>Historial de Sesiones Registradas ({historial.length})</h3>
-        <select
-          style={{ marginBottom: 0, width: 190 }}
-          value={agrupacionHist}
-          onChange={(e) => {
-            setAgrupacionHist(e.target.value as AgrupacionHistorial);
-            setHistoryPage(1);
-          }}
-        >
-          <option value="semana">Agrupar por semana</option>
-          <option value="mes">Agrupar por mes</option>
-          <option value="anio">Agrupar por año</option>
-          <option value="ninguna">Sin agrupar</option>
-        </select>
       </div>
 
-      {!deportistaId ? (
-        <p style={{ color: '#64748b' }}>Seleccioná un deportista para consultar su historial.</p>
-      ) : historial.length === 0 ? (
-        <p style={{ color: '#64748b' }}>Todavía no hay sesiones registradas para este deportista.</p>
-      ) : (
-        visibleHistoryGroups.map((grupo) => (
-          <div key={grupo.key} style={{ marginBottom: 16 }}>
-            {grupo.titulo && (
-              <div
-                style={{
-                  background: '#f1f5f9',
-                  padding: '6px 12px',
-                  borderRadius: 8,
-                  fontWeight: 700,
-                  fontSize: 13,
-                  color: '#1e293b',
-                  marginBottom: 10,
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                }}
-              >
-                <span>{grupo.titulo}</span>
-                <span>{sessionsPerGroup.get(grupo.key) ?? grupo.sesiones.length} sesión(es)</span>
-              </div>
-            )}
-            {grupo.sesiones.map((h) => (
-              <div
-                key={h.id}
-                style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: 12, marginBottom: 12 }}
-              >
-                <div>
-                  <strong>{new Date(h.fecha).toLocaleDateString()}</strong>{' '}
-                  <small style={{ color: '#64748b' }}>
-                    ({new Date(h.fecha).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})
-                  </small>{' '}
-                  — {h.rutinaNombre || 'Sesión libre'}
-                </div>
-                {h.observaciones && (
-                  <p style={{ margin: '4px 0', color: '#475569', fontSize: 13 }}>{h.observaciones}</p>
-                )}
-                <HistorialRegistrosPorDia registros={h.registros} />
-              </div>
-            ))}
-          </div>
-        ))
-      )}
-      {deportistaId && historyPageCount > 1 && (
-        <div className="pagination">
-          <span>
-            Mostrando {(currentHistoryPage - 1) * HISTORY_PAGE_SIZE + 1}–
-            {Math.min(currentHistoryPage * HISTORY_PAGE_SIZE, sessionsForPaging.length)} de{' '}
-            {sessionsForPaging.length}
-          </span>
-          <nav aria-label="Paginación del historial de sesiones">
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => setHistoryPage(currentHistoryPage - 1)}
-              disabled={currentHistoryPage === 1}
-            >
-              Anterior
-            </button>
-            <span aria-current="page">
-              Página {currentHistoryPage} de {historyPageCount}
-            </span>
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => setHistoryPage(currentHistoryPage + 1)}
-              disabled={currentHistoryPage === historyPageCount}
-            >
-              Siguiente
-            </button>
-          </nav>
+      <div className="card">
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 12,
+            flexWrap: 'wrap',
+            gap: 8,
+          }}
+        >
+          <h3 style={{ margin: 0 }}>Historial de Sesiones Registradas ({historial.length})</h3>
+          <select
+            style={{ marginBottom: 0, width: 190 }}
+            value={agrupacionHist}
+            onChange={(e) => {
+              setAgrupacionHist(e.target.value as AgrupacionHistorial);
+              setHistoryPage(1);
+            }}
+          >
+            <option value="semana">Agrupar por semana</option>
+            <option value="mes">Agrupar por mes</option>
+            <option value="anio">Agrupar por año</option>
+            <option value="ninguna">Sin agrupar</option>
+          </select>
         </div>
-      )}
-    </div>
+
+        {!deportistaId ? (
+          <p style={{ color: '#64748b' }}>Seleccioná un deportista para consultar su historial.</p>
+        ) : historial.length === 0 ? (
+          <p style={{ color: '#64748b' }}>
+            Todavía no hay sesiones registradas para este deportista.
+          </p>
+        ) : (
+          visibleHistoryGroups.map((grupo) => (
+            <div key={grupo.key} style={{ marginBottom: 16 }}>
+              {grupo.titulo && (
+                <div
+                  style={{
+                    background: '#f1f5f9',
+                    padding: '6px 12px',
+                    borderRadius: 8,
+                    fontWeight: 700,
+                    fontSize: 13,
+                    color: '#1e293b',
+                    marginBottom: 10,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <span>{grupo.titulo}</span>
+                  <span>{sessionsPerGroup.get(grupo.key) ?? grupo.sesiones.length} sesión(es)</span>
+                </div>
+              )}
+              {grupo.sesiones.map((h) => (
+                <div
+                  key={h.id}
+                  style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: 12, marginBottom: 12 }}
+                >
+                  <div>
+                    <strong>{new Date(h.fecha).toLocaleDateString()}</strong>{' '}
+                    <small style={{ color: '#64748b' }}>
+                      (
+                      {new Date(h.fecha).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                      )
+                    </small>{' '}
+                    — {h.rutinaNombre || 'Sesión libre'}
+                  </div>
+                  {h.observaciones && (
+                    <p style={{ margin: '4px 0', color: '#475569', fontSize: 13 }}>
+                      {h.observaciones}
+                    </p>
+                  )}
+                  <HistorialRegistrosPorDia registros={h.registros} />
+                </div>
+              ))}
+            </div>
+          ))
+        )}
+        {deportistaId && historyPageCount > 1 && (
+          <div className="pagination">
+            <span>
+              Mostrando {(currentHistoryPage - 1) * HISTORY_PAGE_SIZE + 1}–
+              {Math.min(currentHistoryPage * HISTORY_PAGE_SIZE, sessionsForPaging.length)} de{' '}
+              {sessionsForPaging.length}
+            </span>
+            <nav aria-label="Paginación del historial de sesiones">
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setHistoryPage(currentHistoryPage - 1)}
+                disabled={currentHistoryPage === 1}
+              >
+                Anterior
+              </button>
+              <span aria-current="page">
+                Página {currentHistoryPage} de {historyPageCount}
+              </span>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setHistoryPage(currentHistoryPage + 1)}
+                disabled={currentHistoryPage === historyPageCount}
+              >
+                Siguiente
+              </button>
+            </nav>
+          </div>
+        )}
+      </div>
     </>
   );
 }

@@ -116,9 +116,18 @@ export function DeportistasTab({
       </div>
 
       <div className={`card ${totalPages > 1 ? 'paginated-list-card' : ''}`}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 12,
+          }}
+        >
           <h3 style={{ margin: 0 }}>Mis Deportistas</h3>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, fontWeight: 500 }}>
+          <label
+            style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, fontWeight: 500 }}
+          >
             <input
               type="checkbox"
               style={{ width: 'auto', margin: 0 }}
@@ -252,7 +261,9 @@ export function DeportistasTab({
                                 try {
                                   await deportistaService.desvincular(a.id);
                                   await onReload();
-                                  notify('Deportista pausado/desvinculado (su historial se conserva).');
+                                  notify(
+                                    'Deportista pausado/desvinculado (su historial se conserva).',
+                                  );
                                 } catch (err) {
                                   notify(err instanceof Error ? err.message : 'Error', true);
                                 }

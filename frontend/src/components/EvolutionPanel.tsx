@@ -48,9 +48,7 @@ export function EvolutionPanel({ evolucion }: Props) {
     semanasOrdenadas.find((semana) => semana.key === selectedWeekKey) ??
     semanasOrdenadas[semanasOrdenadas.length - 1];
   const maxVolumenSemana = Math.max(
-    ...volumenes.map((volumen) =>
-      semanaSeleccionada?.porCategoria.get(volumen.categoria) ?? 0,
-    ),
+    ...volumenes.map((volumen) => semanaSeleccionada?.porCategoria.get(volumen.categoria) ?? 0),
     1,
   );
 

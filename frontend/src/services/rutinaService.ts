@@ -159,12 +159,16 @@ export const rutinaService = {
   },
 
   async desasignarAdaptacion(adaptacionId: number): Promise<AdaptacionIndividual> {
-    const a = await httpClient.patch<AdaptacionApi>(`/rutinas/adaptaciones/${adaptacionId}/desasignar`);
+    const a = await httpClient.patch<AdaptacionApi>(
+      `/rutinas/adaptaciones/${adaptacionId}/desasignar`,
+    );
     return mapAdaptacion(a);
   },
 
   async reasignarAdaptacion(adaptacionId: number): Promise<AdaptacionIndividual> {
-    const a = await httpClient.patch<AdaptacionApi>(`/rutinas/adaptaciones/${adaptacionId}/reasignar`);
+    const a = await httpClient.patch<AdaptacionApi>(
+      `/rutinas/adaptaciones/${adaptacionId}/reasignar`,
+    );
     return mapAdaptacion(a);
   },
 

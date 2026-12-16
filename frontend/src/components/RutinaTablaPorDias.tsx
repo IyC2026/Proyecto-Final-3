@@ -120,9 +120,7 @@ export function RutinaTablaPorDias({ ejercicios, getSessionRow, onUpdateSessionR
                           transform: 'scale(1.2)',
                         }}
                         checked={rowState.completado}
-                        onChange={(e) =>
-                          onUpdateSessionRow(ej, { completado: e.target.checked })
-                        }
+                        onChange={(e) => onUpdateSessionRow(ej, { completado: e.target.checked })}
                       />
                     </td>
                   </>

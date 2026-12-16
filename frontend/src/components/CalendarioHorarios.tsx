@@ -389,7 +389,13 @@ export const CalendarioHorarios: React.FC<Props> = ({
             </div>
           </div>
 
-          <div style={{ marginTop: 14, borderTop: '1px solid rgba(148, 163, 184, 0.2)', paddingTop: 12 }}>
+          <div
+            style={{
+              marginTop: 14,
+              borderTop: '1px solid rgba(148, 163, 184, 0.2)',
+              paddingTop: 12,
+            }}
+          >
             <h4 style={{ margin: '0 0 8px 0' }}>
               {esDeportista
                 ? 'Mis turnos pedidos'
@@ -423,7 +429,11 @@ export const CalendarioHorarios: React.FC<Props> = ({
                       <tr key={r.id}>
                         <td>{etiquetaSemana}</td>
                         <td>
-                          <strong>{h ? `${h.diaSemana} ${h.horaInicio} - ${h.horaFin}` : `Turno #${r.horarioId}`}</strong>
+                          <strong>
+                            {h
+                              ? `${h.diaSemana} ${h.horaInicio} - ${h.horaFin}`
+                              : `Turno #${r.horarioId}`}
+                          </strong>
                         </td>
                         {!esDeportista && <td>{r.deportistaNombre}</td>}
                         <td>{h?.notas || '-'}</td>

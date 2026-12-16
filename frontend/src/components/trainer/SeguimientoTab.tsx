@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { entrenamientoService } from '../../services/entrenamientoService';
 import { rutinaService } from '../../services/rutinaService';
 import {
   AdaptacionIndividual,
   Deportista,
-  Ejercicio,
   EntrenamientoRealizado,
   EvolucionRutina,
   RegistroEjercicioInput,
@@ -16,15 +15,13 @@ import { AutocompleteField } from './AutocompleteField';
 
 interface Props {
   deportistas: Deportista[];
-  ejercicios: Ejercicio[];
   notify: (msg: string, isError?: boolean) => void;
 }
 
 const HISTORY_PAGE_SIZE = 3;
 
-export function SeguimientoTab({ deportistas, ejercicios, notify }: Props) {
+export function SeguimientoTab({ deportistas, notify }: Props) {
   const [selectedDeportistaId, setSelectedDeportistaId] = useState<number>(0);
-  const [selectedEjId, setSelectedEjId] = useState<number | ''>('');
   const [adaptaciones, setAdaptaciones] = useState<AdaptacionIndividual[]>([]);
   const [historial, setHistorial] = useState<EntrenamientoRealizado[]>([]);
   const [agrupacionHist, setAgrupacionHist] = useState<AgrupacionHistorial>('semana');
@@ -49,30 +46,33 @@ export function SeguimientoTab({ deportistas, ejercicios, notify }: Props) {
   const [editRegistros, setEditRegistros] = useState<RegistroEjercicioInput[]>([]);
 
   useEffect(() => {
-    if (!selectedDeportistaId) return;
-    cargarTodo(selectedDeportistaId, selectedEjId);
-  }, [selectedDeportistaId, selectedEjId]);
-
-  useEffect(() => {
     if (historyPage !== currentHistoryPage) {
       setHistoryPage(currentHistoryPage);
     }
   }, [currentHistoryPage, historyPage]);
 
-  async function cargarTodo(depId: number, ejId: number | '') {
-    try {
-      const [adaps, hist, evo] = await Promise.all([
-        rutinaService.listarPorDeportista(depId),
-        entrenamientoService.historial(depId),
-        entrenamientoService.evolucion(depId, ejId === '' ? undefined : ejId),
-      ]);
-      setAdaptaciones(adaps);
-      setHistorial(hist);
-      setEvolucion(evo);
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Error al cargar seguimiento.', true);
-    }
-  }
+  const cargarTodo = useCallback(
+    async (depId: number) => {
+      try {
+        const [adaps, hist, evo] = await Promise.all([
+          rutinaService.listarPorDeportista(depId),
+          entrenamientoService.historial(depId),
+          entrenamientoService.evolucion(depId),
+        ]);
+        setAdaptaciones(adaps);
+        setHistorial(hist);
+        setEvolucion(evo);
+      } catch (err) {
+        notify(err instanceof Error ? err.message : 'Error al cargar seguimiento.', true);
+      }
+    },
+    [notify],
+  );
+
+  useEffect(() => {
+    if (!selectedDeportistaId) return;
+    cargarTodo(selectedDeportistaId);
+  }, [selectedDeportistaId, cargarTodo]);
 
   function iniciarEdicion(h: EntrenamientoRealizado) {
     setEditingSesionId(h.id);
@@ -101,7 +101,7 @@ export function SeguimientoTab({ deportistas, ejercicios, notify }: Props) {
         registros: editRegistros,
       });
       setEditingSesionId(null);
-      await cargarTodo(selectedDeportistaId, selectedEjId);
+      await cargarTodo(selectedDeportistaId);
       notify('Registro de entrenamiento actualizado y evolución recalculada.');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Error al actualizar registro.', true);
@@ -154,7 +154,16 @@ export function SeguimientoTab({ deportistas, ejercicios, notify }: Props) {
       </div>
 
       <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 12,
+            flexWrap: 'wrap',
+            gap: 8,
+          }}
+        >
           <h3 style={{ margin: 0 }}>Historial de Entrenamientos Realizados ({historial.length})</h3>
           <select
             style={{ marginBottom: 0, width: 190 }}
@@ -200,17 +209,20 @@ export function SeguimientoTab({ deportistas, ejercicios, notify }: Props) {
                   key={h.id}
                   style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: 14, marginBottom: 14 }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 8,
+                    }}
+                  >
                     <div>
                       <strong>{new Date(h.fecha).toLocaleDateString()}</strong> —{' '}
                       {h.rutinaNombre || 'Sesión libre'}
                     </div>
                     {editingSesionId !== h.id && (
-                      <button
-                        type="button"
-                        className="secondary"
-                        onClick={() => iniciarEdicion(h)}
-                      >
+                      <button type="button" className="secondary" onClick={() => iniciarEdicion(h)}>
                         Corregir registro
                       </button>
                     )}
@@ -221,8 +233,19 @@ export function SeguimientoTab({ deportistas, ejercicios, notify }: Props) {
                       <label>Observaciones</label>
                       <input value={editObs} onChange={(e) => setEditObs(e.target.value)} />
                       {editRegistros.map((reg, idx) => (
-                        <div key={idx} className="row-box" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                          <label style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0 }}>
+                        <div
+                          key={idx}
+                          className="row-box"
+                          style={{
+                            display: 'flex',
+                            gap: 8,
+                            flexWrap: 'wrap',
+                            alignItems: 'center',
+                          }}
+                        >
+                          <label
+                            style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0 }}
+                          >
                             <input
                               type="checkbox"
                               style={{ width: 'auto', margin: 0 }}
@@ -246,7 +269,9 @@ export function SeguimientoTab({ deportistas, ejercicios, notify }: Props) {
                               onChange={(e) =>
                                 setEditRegistros((prev) =>
                                   prev.map((x, i) =>
-                                    i === idx ? { ...x, seriesRealizadas: Number(e.target.value) } : x,
+                                    i === idx
+                                      ? { ...x, seriesRealizadas: Number(e.target.value) }
+                                      : x,
                                   ),
                                 )
                               }
@@ -279,7 +304,9 @@ export function SeguimientoTab({ deportistas, ejercicios, notify }: Props) {
                               onChange={(e) =>
                                 setEditRegistros((prev) =>
                                   prev.map((x, i) =>
-                                    i === idx ? { ...x, cargaUtilizada: Number(e.target.value) } : x,
+                                    i === idx
+                                      ? { ...x, cargaUtilizada: Number(e.target.value) }
+                                      : x,
                                   ),
                                 )
                               }
@@ -291,7 +318,9 @@ export function SeguimientoTab({ deportistas, ejercicios, notify }: Props) {
                               value={reg.molestias || ''}
                               onChange={(e) =>
                                 setEditRegistros((prev) =>
-                                  prev.map((x, i) => (i === idx ? { ...x, molestias: e.target.value } : x)),
+                                  prev.map((x, i) =>
+                                    i === idx ? { ...x, molestias: e.target.value } : x,
+                                  ),
                                 )
                               }
                             />

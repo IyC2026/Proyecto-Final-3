@@ -41,7 +41,10 @@ export function EjerciciosTab({ ejercicios, categorias, onReload, notify }: Prop
 
   useEffect(() => {
     if (verCatEliminadas) {
-      ejercicioService.listarCategorias(true).then(setTodasCategorias).catch(() => {});
+      ejercicioService
+        .listarCategorias(true)
+        .then(setTodasCategorias)
+        .catch(() => {});
     } else {
       setTodasCategorias(categorias);
     }
@@ -49,7 +52,10 @@ export function EjerciciosTab({ ejercicios, categorias, onReload, notify }: Prop
 
   useEffect(() => {
     if (verEjEliminados) {
-      ejercicioService.listar(true).then(setTodosEjercicios).catch(() => {});
+      ejercicioService
+        .listar(true)
+        .then(setTodosEjercicios)
+        .catch(() => {});
     } else {
       setTodosEjercicios(ejercicios);
     }
@@ -65,10 +71,7 @@ export function EjerciciosTab({ ejercicios, categorias, onReload, notify }: Prop
   });
   const totalPages = Math.ceil(filtrados.length / PAGE_SIZE);
   const currentPage = Math.min(page, Math.max(totalPages, 1));
-  const ejerciciosPagina = filtrados.slice(
-    (currentPage - 1) * PAGE_SIZE,
-    currentPage * PAGE_SIZE,
-  );
+  const ejerciciosPagina = filtrados.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   useEffect(() => {
     if (page !== currentPage) {
@@ -184,9 +187,18 @@ export function EjerciciosTab({ ejercicios, categorias, onReload, notify }: Prop
         </div>
 
         <div className="card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: 8,
+            }}
+          >
             <h3 style={{ margin: 0 }}>Categorías del Desplegable</h3>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, fontWeight: 500 }}>
+            <label
+              style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, fontWeight: 500 }}
+            >
               <input
                 type="checkbox"
                 style={{ width: 'auto', margin: 0 }}
@@ -199,7 +211,10 @@ export function EjerciciosTab({ ejercicios, categorias, onReload, notify }: Prop
           <p style={{ fontSize: 13, color: '#64748b', marginTop: 0 }}>
             Agregá o dá de baja (soft delete) categorías disponibles para el catálogo.
           </p>
-          <form onSubmit={handleCreateCategoria} style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+          <form
+            onSubmit={handleCreateCategoria}
+            style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}
+          >
             <input
               style={{ marginBottom: 0, flex: 1 }}
               placeholder="Ej. Antebrazos, Movilidad, Pliometría..."
@@ -214,7 +229,12 @@ export function EjerciciosTab({ ejercicios, categorias, onReload, notify }: Prop
               <span
                 key={c.id}
                 className={`badge ${c.activo ? '' : 'inactive'}`}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px' }}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '4px 10px',
+                }}
               >
                 <span>
                   {c.nombre}
@@ -258,9 +278,18 @@ export function EjerciciosTab({ ejercicios, categorias, onReload, notify }: Prop
       </div>
 
       <div className={`card ${totalPages > 1 ? 'paginated-list-card' : ''}`}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 12,
+          }}
+        >
           <h3 style={{ margin: 0 }}>Catálogo de Ejercicios ({filtrados.length})</h3>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, fontWeight: 500 }}>
+          <label
+            style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, fontWeight: 500 }}
+          >
             <input
               type="checkbox"
               style={{ width: 'auto', margin: 0 }}

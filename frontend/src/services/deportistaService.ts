@@ -32,7 +32,12 @@ export const deportistaService = {
     return fromApi(await httpClient.get<DeportistaApi>('/deportistas/mi-perfil'));
   },
 
-  async crear(nombre: string, email: string, objetivo: string, password?: string): Promise<Deportista> {
+  async crear(
+    nombre: string,
+    email: string,
+    objetivo: string,
+    password?: string,
+  ): Promise<Deportista> {
     const payload: Record<string, string> = { nombre, email, objetivo };
     if (password) payload.password = password;
     return fromApi(await httpClient.post<DeportistaApi>('/deportistas', payload));

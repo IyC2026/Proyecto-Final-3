@@ -16,10 +16,7 @@ export function AdminEntrenadorTab({ onReload, notify }: Props) {
   const [deportistasPage, setDeportistasPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const totalDeportistasPages = Math.ceil(deportistas.length / ATHLETES_PER_PAGE);
-  const currentDeportistasPage = Math.min(
-    deportistasPage,
-    Math.max(totalDeportistasPages, 1),
-  );
+  const currentDeportistasPage = Math.min(deportistasPage, Math.max(totalDeportistasPages, 1));
   const deportistasPagina = deportistas.slice(
     (currentDeportistasPage - 1) * ATHLETES_PER_PAGE,
     currentDeportistasPage * ATHLETES_PER_PAGE,
