@@ -4,6 +4,7 @@ import * as bcrypt from 'bcrypt';
 import { IUsuarioRepository, USUARIO_REPOSITORY } from '../../domain/usuario.domain';
 import { LoginDto } from '../dto/auth.dto';
 import { LoginValidator } from '../../infrastructure/validators/login.validator';
+
 @Injectable()
 export class LoginUseCase {
   constructor(

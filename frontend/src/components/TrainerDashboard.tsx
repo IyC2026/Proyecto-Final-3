@@ -8,7 +8,7 @@ import {
   Rutina,
 } from '../types/domain';
 import { AdminEntrenadorTab } from './trainer/AdminEntrenadorTab';
-import { AlumnosTab } from './trainer/AlumnosTab';
+import { DeportistasTab } from './trainer/DeportistasTab';
 import { EjerciciosTab } from './trainer/EjerciciosTab';
 import { HorariosTab } from './trainer/HorariosTab';
 import { RutinasTab } from './trainer/RutinasTab';
@@ -16,7 +16,7 @@ import { SeguimientoTab } from './trainer/SeguimientoTab';
 import { SesionTab } from './trainer/SesionTab';
 
 type TrainerTab =
-  | 'alumnos'
+  | 'deportistas'
   | 'ejercicios'
   | 'rutinas'
   | 'sesion'
@@ -25,7 +25,7 @@ type TrainerTab =
   | 'admin-entrenador';
 
 const TAB_LABELS: Record<TrainerTab, string> = {
-  alumnos: 'Deportistas',
+  deportistas: 'Deportistas',
   ejercicios: 'Catálogo Ejercicios',
   rutinas: 'Rutinas y Adaptaciones',
   sesion: 'Registrar Sesión',
@@ -36,8 +36,8 @@ const TAB_LABELS: Record<TrainerTab, string> = {
 
 interface Props {
   userRol: RolUsuario;
-  alumnos: Deportista[];
-  todosAlumnos: Deportista[];
+  deportistas: Deportista[];
+  todosDeportistas: Deportista[];
   ejercicios: Ejercicio[];
   categorias: CategoriaEjercicio[];
   rutinas: Rutina[];
@@ -50,8 +50,8 @@ interface Props {
 
 export function TrainerDashboard({
   userRol,
-  alumnos,
-  todosAlumnos,
+  deportistas,
+  todosDeportistas,
   ejercicios,
   categorias,
   rutinas,
@@ -61,7 +61,7 @@ export function TrainerDashboard({
   onReload,
   notify,
 }: Props) {
-  const [tab, setTab] = useState<TrainerTab>('alumnos');
+  const [tab, setTab] = useState<TrainerTab>('deportistas');
   const visibleTabs = (Object.keys(TAB_LABELS) as TrainerTab[]).filter(
     (t) => t !== 'admin-entrenador' || userRol === 'ADMIN',
   );
@@ -81,9 +81,9 @@ export function TrainerDashboard({
         ))}
       </div>
 
-      {tab === 'alumnos' && (
-        <AlumnosTab
-          alumnos={alumnos}
+      {tab === 'deportistas' && (
+        <DeportistasTab
+          deportistas={deportistas}
           incluirInactivos={incluirInactivos}
           onToggleInactivos={onToggleInactivos}
           onReload={onReload}
@@ -104,7 +104,7 @@ export function TrainerDashboard({
         <RutinasTab
           rutinas={rutinas}
           ejercicios={ejercicios}
-          alumnos={todosAlumnos}
+          deportistas={todosDeportistas}
           onReload={onReload}
           notify={notify}
         />
@@ -112,7 +112,7 @@ export function TrainerDashboard({
 
       {tab === 'sesion' && (
         <SesionTab
-          alumnos={todosAlumnos}
+          deportistas={todosDeportistas}
           ejercicios={ejercicios}
           onSaved={async () => {
             await onReload();
@@ -122,7 +122,7 @@ export function TrainerDashboard({
       )}
 
       {tab === 'seguimiento' && (
-        <SeguimientoTab alumnos={todosAlumnos} ejercicios={ejercicios} notify={notify} />
+        <SeguimientoTab deportistas={todosDeportistas} ejercicios={ejercicios} notify={notify} />
       )}
 
       {tab === 'horarios' && (

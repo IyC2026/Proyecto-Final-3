@@ -14,13 +14,15 @@ import { HistorialRegistrosPorDia } from '../HistorialRegistrosPorDia';
 import { AgrupacionHistorial, agruparHistorial } from '../../utils/historialGrouping';
 
 interface Props {
-  alumnos: Deportista[];
+  deportistas: Deportista[];
   ejercicios: Ejercicio[];
   notify: (msg: string, isError?: boolean) => void;
 }
 
-export function SeguimientoTab({ alumnos, ejercicios, notify }: Props) {
-  const [selectedAlumnoId, setSelectedAlumnoId] = useState<number>(alumnos[0]?.id ?? 0);
+export function SeguimientoTab({ deportistas, ejercicios, notify }: Props) {
+  const [selectedDeportistaId, setSelectedDeportistaId] = useState<number>(
+    deportistas[0]?.id ?? 0,
+  );
   const [selectedEjId, setSelectedEjId] = useState<number | ''>('');
   const [adaptaciones, setAdaptaciones] = useState<AdaptacionIndividual[]>([]);
   const [historial, setHistorial] = useState<EntrenamientoRealizado[]>([]);
@@ -33,15 +35,15 @@ export function SeguimientoTab({ alumnos, ejercicios, notify }: Props) {
   const [editRegistros, setEditRegistros] = useState<RegistroEjercicioInput[]>([]);
 
   useEffect(() => {
-    if (!selectedAlumnoId && alumnos.length > 0) {
-      setSelectedAlumnoId(alumnos[0].id);
+    if (!selectedDeportistaId && deportistas.length > 0) {
+      setSelectedDeportistaId(deportistas[0].id);
     }
-  }, [alumnos, selectedAlumnoId]);
+  }, [deportistas, selectedDeportistaId]);
 
   useEffect(() => {
-    if (!selectedAlumnoId) return;
-    cargarTodo(selectedAlumnoId, selectedEjId);
-  }, [selectedAlumnoId, selectedEjId]);
+    if (!selectedDeportistaId) return;
+    cargarTodo(selectedDeportistaId, selectedEjId);
+  }, [selectedDeportistaId, selectedEjId]);
 
   async function cargarTodo(depId: number, ejId: number | '') {
     try {
@@ -85,7 +87,7 @@ export function SeguimientoTab({ alumnos, ejercicios, notify }: Props) {
         registros: editRegistros,
       });
       setEditingSesionId(null);
-      await cargarTodo(selectedAlumnoId, selectedEjId);
+      await cargarTodo(selectedDeportistaId, selectedEjId);
       notify('Registro de entrenamiento actualizado y evolución recalculada.');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Error al actualizar registro.', true);
@@ -99,10 +101,10 @@ export function SeguimientoTab({ alumnos, ejercicios, notify }: Props) {
         <div style={{ maxWidth: 380 }}>
           <label>Seleccionar Deportista (incluye desvinculados para consulta histórica — R16)</label>
           <select
-            value={selectedAlumnoId}
-            onChange={(e) => setSelectedAlumnoId(Number(e.target.value))}
+            value={selectedDeportistaId}
+            onChange={(e) => setSelectedDeportistaId(Number(e.target.value))}
           >
-            {alumnos.map((a) => (
+            {deportistas.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.nombre} {!a.activo ? '(Desvinculado)' : ''}
               </option>

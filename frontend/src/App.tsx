@@ -3,7 +3,7 @@ import { ApiError, tokenStorage } from './api/httpClient';
 import { AthleteDashboard } from './components/AthleteDashboard';
 import { LoginView } from './components/LoginView';
 import { TrainerDashboard } from './components/TrainerDashboard';
-import { alumnoService } from './services/alumnoService';
+import { deportistaService } from './services/deportistaService';
 import { ejercicioService } from './services/ejercicioService';
 import { entrenamientoService } from './services/entrenamientoService';
 import { horarioService } from './services/horarioService';
@@ -29,8 +29,8 @@ export function App() {
   const [loading, setLoading] = useState(false);
 
   const [incluirInactivos, setIncluirInactivos] = useState(false);
-  const [alumnos, setAlumnos] = useState<Deportista[]>([]);
-  const [todosAlumnos, setTodosAlumnos] = useState<Deportista[]>([]);
+  const [deportistas, setDeportistas] = useState<Deportista[]>([]);
+  const [todosDeportistas, setTodosDeportistas] = useState<Deportista[]>([]);
   const [ejercicios, setEjercicios] = useState<Ejercicio[]>([]);
   const [categorias, setCategorias] = useState<CategoriaEjercicio[]>([]);
   const [rutinas, setRutinas] = useState<Rutina[]>([]);
@@ -68,16 +68,16 @@ export function App() {
         setHorarios(hors);
 
         if (u.rol === 'PERSONAL_TRAINER' || u.rol === 'ADMIN') {
-          const [alsVisibles, alsTodos, ruts] = await Promise.all([
-            alumnoService.listar(mostrarInactivos),
-            alumnoService.listar(true),
+          const [depsVisibles, depsTodos, ruts] = await Promise.all([
+            deportistaService.listar(mostrarInactivos),
+            deportistaService.listar(true),
             rutinaService.listar(),
           ]);
-          setAlumnos(alsVisibles);
-          setTodosAlumnos(alsTodos);
+          setDeportistas(depsVisibles);
+          setTodosDeportistas(depsTodos);
           setRutinas(ruts);
         } else {
-          const perfil = await alumnoService.miPerfil();
+          const perfil = await deportistaService.miPerfil();
           setMiPerfil(perfil);
           const [ruts, hist, evo] = await Promise.all([
             rutinaService.listarPorDeportista(perfil.id),
@@ -178,8 +178,8 @@ export function App() {
         ) : (
           <TrainerDashboard
             userRol={user.rol}
-            alumnos={alumnos}
-            todosAlumnos={todosAlumnos}
+            deportistas={deportistas}
+            todosDeportistas={todosDeportistas}
             ejercicios={ejercicios}
             categorias={categorias}
             rutinas={rutinas}

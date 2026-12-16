@@ -1,17 +1,17 @@
 import { FormEvent, useState } from 'react';
-import { alumnoService } from '../../services/alumnoService';
+import { deportistaService } from '../../services/deportistaService';
 import { Deportista } from '../../types/domain';
 
 interface Props {
-  alumnos: Deportista[];
+  deportistas: Deportista[];
   incluirInactivos: boolean;
   onToggleInactivos: (val: boolean) => void;
   onReload: () => Promise<void>;
   notify: (msg: string, isError?: boolean) => void;
 }
 
-export function AlumnosTab({
-  alumnos,
+export function DeportistasTab({
+  deportistas,
   incluirInactivos,
   onToggleInactivos,
   onReload,
@@ -30,7 +30,7 @@ export function AlumnosTab({
   async function handleCreate(e: FormEvent) {
     e.preventDefault();
     try {
-      await alumnoService.crear(
+      await deportistaService.crear(
         nombre,
         email,
         objetivo,
@@ -53,7 +53,7 @@ export function AlumnosTab({
       return;
     }
     try {
-      await alumnoService.cambiarPassword(id, newPassword.trim());
+      await deportistaService.cambiarPassword(id, newPassword.trim());
       setPasswordId(null);
       setNewPassword('');
       notify('Contraseña del deportista actualizada.');
@@ -64,7 +64,7 @@ export function AlumnosTab({
 
   async function handleSaveEdit(id: number) {
     try {
-      await alumnoService.actualizar(id, editNombre, editObjetivo);
+      await deportistaService.actualizar(id, editNombre, editObjetivo);
       setEditingId(null);
       await onReload();
       notify('Datos del deportista actualizados.');
@@ -114,7 +114,7 @@ export function AlumnosTab({
           </label>
         </div>
 
-        {alumnos.length === 0 ? (
+        {deportistas.length === 0 ? (
           <p style={{ color: '#64748b' }}>No hay deportistas registrados.</p>
         ) : (
           <table>
@@ -127,7 +127,7 @@ export function AlumnosTab({
               </tr>
             </thead>
             <tbody>
-              {alumnos.map((a) => (
+              {deportistas.map((a) => (
                 <tr key={a.id}>
                   <td>
                     {editingId === a.id ? (
@@ -231,7 +231,7 @@ export function AlumnosTab({
                             className="danger"
                             onClick={async () => {
                               try {
-                                await alumnoService.desvincular(a.id);
+                                await deportistaService.desvincular(a.id);
                                 await onReload();
                                 notify('Deportista pausado/desvinculado (su historial se conserva — R16).');
                               } catch (err) {
@@ -246,7 +246,7 @@ export function AlumnosTab({
                             type="button"
                             onClick={async () => {
                               try {
-                                await alumnoService.reactivar(a.id);
+                                await deportistaService.reactivar(a.id);
                                 await onReload();
                                 notify('Deportista reactivado.');
                               } catch (err) {
