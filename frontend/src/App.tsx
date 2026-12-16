@@ -68,13 +68,13 @@ export function App() {
         setHorarios(hors);
 
         if (u.rol === 'PERSONAL_TRAINER' || u.rol === 'ADMIN') {
-          const [depsVisibles, depsTodos, ruts] = await Promise.all([
+          const [deportistasVisibles, deportistasTodos, ruts] = await Promise.all([
             deportistaService.listar(mostrarInactivos),
             deportistaService.listar(true),
             rutinaService.listar(),
           ]);
-          setDeportistas(depsVisibles);
-          setTodosDeportistas(depsTodos);
+          setDeportistas(deportistasVisibles);
+          setTodosDeportistas(deportistasTodos);
           setRutinas(ruts);
         } else {
           const perfil = await deportistaService.miPerfil();

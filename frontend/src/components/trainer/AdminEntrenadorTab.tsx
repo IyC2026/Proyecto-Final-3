@@ -8,10 +8,22 @@ interface Props {
   notify: (msg: string, isError?: boolean) => void;
 }
 
+const ATHLETES_PER_PAGE = 5;
+
 export function AdminEntrenadorTab({ onReload, notify }: Props) {
   const [entrenadores, setEntrenadores] = useState<UsuarioAdminItem[]>([]);
   const [deportistas, setDeportistas] = useState<Deportista[]>([]);
+  const [deportistasPage, setDeportistasPage] = useState(1);
   const [loading, setLoading] = useState(false);
+  const totalDeportistasPages = Math.ceil(deportistas.length / ATHLETES_PER_PAGE);
+  const currentDeportistasPage = Math.min(
+    deportistasPage,
+    Math.max(totalDeportistasPages, 1),
+  );
+  const deportistasPagina = deportistas.slice(
+    (currentDeportistasPage - 1) * ATHLETES_PER_PAGE,
+    currentDeportistasPage * ATHLETES_PER_PAGE,
+  );
 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editNombre, setEditNombre] = useState('');
@@ -38,6 +50,12 @@ export function AdminEntrenadorTab({ onReload, notify }: Props) {
   useEffect(() => {
     cargar();
   }, [cargar]);
+
+  useEffect(() => {
+    if (deportistasPage !== currentDeportistasPage) {
+      setDeportistasPage(currentDeportistasPage);
+    }
+  }, [currentDeportistasPage, deportistasPage]);
 
   async function handleGuardar(id: number) {
     try {
@@ -254,7 +272,7 @@ export function AdminEntrenadorTab({ onReload, notify }: Props) {
               </tr>
             </thead>
             <tbody>
-              {deportistas.map((d) => (
+              {deportistasPagina.map((d) => (
                 <tr key={d.id}>
                   <td>
                     <strong>{d.nombre}</strong>
@@ -285,6 +303,36 @@ export function AdminEntrenadorTab({ onReload, notify }: Props) {
               ))}
             </tbody>
           </table>
+        )}
+        {!loading && totalDeportistasPages > 1 && (
+          <div className="pagination">
+            <span>
+              Mostrando {(currentDeportistasPage - 1) * ATHLETES_PER_PAGE + 1}–
+              {Math.min(currentDeportistasPage * ATHLETES_PER_PAGE, deportistas.length)} de{' '}
+              {deportistas.length}
+            </span>
+            <nav aria-label="Paginación de cuentas de deportistas">
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setDeportistasPage(currentDeportistasPage - 1)}
+                disabled={currentDeportistasPage === 1}
+              >
+                Anterior
+              </button>
+              <span aria-current="page">
+                Página {currentDeportistasPage} de {totalDeportistasPages}
+              </span>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setDeportistasPage(currentDeportistasPage + 1)}
+                disabled={currentDeportistasPage === totalDeportistasPages}
+              >
+                Siguiente
+              </button>
+            </nav>
+          </div>
         )}
       </div>
     </div>

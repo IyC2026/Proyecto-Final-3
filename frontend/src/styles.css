@@ -61,6 +61,71 @@ body {
   padding: 10px;
   margin-bottom: 10px;
 }
+.routine-exercise-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.routine-exercise-grid .row-box {
+  min-width: 0;
+  margin-bottom: 0;
+}
+.autocomplete-field {
+  position: relative;
+  margin-bottom: 12px;
+}
+.autocomplete-field > input {
+  margin-bottom: 4px;
+}
+.autocomplete-hint,
+.autocomplete-selected {
+  display: block;
+  margin-bottom: 8px;
+  color: #64748b;
+}
+.autocomplete-selected {
+  color: #334155;
+}
+.autocomplete-suggestions {
+  position: absolute;
+  top: 54px;
+  right: 0;
+  left: 0;
+  z-index: 20;
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+}
+.autocomplete-suggestions button {
+  display: block;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 0;
+  background: #fff;
+  color: #0f172a;
+  text-align: left;
+  font-weight: 500;
+}
+.autocomplete-suggestions button:hover,
+.autocomplete-suggestions button.active {
+  background: #eff6ff;
+}
+.autocomplete-suggestions button small {
+  display: block;
+  margin-top: 2px;
+  color: #64748b;
+  font-weight: 400;
+}
+.autocomplete-more,
+.autocomplete-empty {
+  display: block;
+  padding: 9px 12px;
+  color: #64748b;
+}
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
@@ -101,6 +166,155 @@ button.secondary {
 }
 button.danger {
   background: #dc2626;
+}
+.paginated-list-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 560px;
+  min-width: 0;
+}
+.paginated-table-container {
+  width: 100%;
+  min-width: 0;
+}
+.paginated-table-container table {
+  table-layout: fixed;
+}
+.athlete-table thead {
+  display: none;
+}
+.athlete-table tbody {
+  display: block;
+}
+.athlete-table tbody tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.8fr);
+  gap: 0 12px;
+  padding: 8px 0;
+}
+.athlete-table tbody td {
+  display: block;
+  width: auto;
+  min-width: 0;
+  padding: 6px 0;
+  border: 0;
+}
+.athlete-table tbody td::before {
+  display: block;
+  margin-bottom: 2px;
+  color: #64748b;
+  content: attr(data-label);
+  font-size: 12px;
+  font-weight: 600;
+}
+.exercise-table th:nth-child(1),
+.exercise-table td:nth-child(1) {
+  width: 42%;
+}
+.exercise-table th:nth-child(2),
+.exercise-table td:nth-child(2) {
+  width: 25%;
+}
+.exercise-table th:nth-child(3),
+.exercise-table td:nth-child(3) {
+  width: 33%;
+}
+.athlete-table td,
+.exercise-table td {
+  overflow-wrap: anywhere;
+}
+.athlete-table td:last-child {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  padding-top: 8px;
+}
+.athlete-table td:last-child::before {
+  flex: 0 0 100%;
+}
+.athlete-table td:last-child > div {
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.athlete-table td:last-child input {
+  max-width: 100%;
+  min-width: 0;
+}
+.athlete-table td:last-child button,
+.exercise-table td:last-child button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.exercise-table td:last-child > div {
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+}
+@media (max-width: 640px) {
+  .paginated-table-container .exercise-table {
+    table-layout: auto;
+  }
+  .paginated-table-container .exercise-table thead {
+    display: none;
+  }
+  .paginated-table-container .exercise-table tbody {
+    display: block;
+  }
+  .paginated-table-container .athlete-table tbody tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .paginated-table-container .exercise-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 12px;
+    padding: 8px 0;
+  }
+  .paginated-table-container .exercise-table tbody td {
+    display: block;
+    width: auto;
+    min-width: 0;
+    padding: 6px 0;
+    border: 0;
+  }
+  .paginated-table-container .exercise-table tbody td::before {
+    display: block;
+    margin-bottom: 2px;
+    color: #64748b;
+    content: attr(data-label);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .paginated-table-container .exercise-table tbody td:last-child {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 8px;
+  }
+  .paginated-table-container .exercise-table tbody td:last-child::before {
+    flex: 0 0 100%;
+  }
+}
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 16px;
+  color: #64748b;
+  font-size: 13px;
+}
+.pagination nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .alert {
   padding: 10px 14px;
@@ -191,6 +405,41 @@ th, td {
   margin-top: 6px;
   line-height: 1.2;
 }
+.volume-category-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.volume-category-item {
+  min-width: 0;
+}
+.volume-category-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+.volume-category-heading strong {
+  overflow-wrap: anywhere;
+}
+.volume-category-heading span {
+  flex-shrink: 0;
+  color: #475569;
+}
+.volume-category-track {
+  height: 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e2e8f0;
+}
+.volume-category-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: #2563eb;
+  transition: width 180ms ease;
+}
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -227,4 +476,16 @@ th, td {
   font-size: 10px;
   font-weight: 500;
   opacity: 0.9;
+}
+@media (max-width: 480px) {
+  .routine-exercise-grid {
+    grid-template-columns: 1fr;
+  }
+  .pagination {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .pagination nav {
+    flex-wrap: wrap;
+  }
 }
