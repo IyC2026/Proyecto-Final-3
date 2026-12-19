@@ -651,7 +651,7 @@ export class SeedService implements OnModuleInit {
   }
 
   private async seedCategoriasBase() {
-    const actuales = await this.categoriaRepo.findAll();
+    const actuales = await this.categoriaRepo.findAll(true);
     const nombresExistentes = new Set(actuales.map((c) => c.nombre.toLowerCase()));
 
     for (const nombre of CATEGORIAS_INICIALES) {
